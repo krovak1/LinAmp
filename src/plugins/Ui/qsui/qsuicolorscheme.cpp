@@ -89,10 +89,24 @@ void QSUiColorScheme::loadDefaults(bool darkMode)
 void QSUiColorScheme::load(const QSettings *settings, bool darkMode)
 {
     QString suffix = darkMode ? u"_dark"_s : QString();
+    const bool mussel = settings->value(QStringLiteral("linamp_theme")).toString() == QStringLiteral("mussel");
 
     for(auto it = m_descriptors.cbegin(); it != m_descriptors.cend(); ++it)
     {
         QString defaultColor = darkMode ? it.value().defaultDarkColor : it.value().defaultLightColor;
+        if(mussel)
+        {
+            switch(it.key())
+            {
+            case VIS_COLOR_1: case WFSB_WAVEFORM: defaultColor = QStringLiteral("#3d4a8f"); break;
+            case VIS_COLOR_2: defaultColor = QStringLiteral("#6d8fd0"); break;
+            case VIS_COLOR_3: defaultColor = QStringLiteral("#7b5aa6"); break;
+            case VIS_BACKGROUND: case WFSB_BACKGROUND: defaultColor = QStringLiteral("#f4f2f8"); break;
+            case VIS_PEAKS: case WFSB_RMS: defaultColor = QStringLiteral("#6a6782"); break;
+            case WFSB_PROGRESSBAR: defaultColor = QStringLiteral("#963d4a8f"); break;
+            default: break;
+            }
+        }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 4, 0)
         m_colors.insert(it.key(), QColor::fromString(settings->value(it.value().name + suffix, defaultColor).toString()));
 #else
