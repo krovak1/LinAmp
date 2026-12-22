@@ -118,7 +118,7 @@ void QSUIVisualization::resizeEvent(QResizeEvent *)
 
 void QSUIVisualization::process()
 {
-    if(m_drawer)
+    if(m_drawer && width() > m_offset && height() > 0)
         m_drawer->process(m_buffer, width() - m_offset, height());
 }
 
@@ -146,6 +146,7 @@ void QSUIVisualization::createMenu()
     m_analyzerTypeGroup = new QActionGroup(this);
     m_analyzerTypeGroup->addAction(tr("Cells"))->setData(u"cells"_s);
     m_analyzerTypeGroup->addAction(tr("Lines"))->setData(u"lines"_s);
+    m_analyzerTypeGroup->addAction(tr("Rounded spectrum"))->setData(u"rounded"_s);
 
     for(QAction *act : m_analyzerTypeGroup->actions())
     {
@@ -159,6 +160,7 @@ void QSUIVisualization::createMenu()
     QMenu *refreshRate = m_menu->addMenu(tr("Refresh Rate"));
     m_fpsGroup = new QActionGroup(this);
     m_fpsGroup->setExclusive(true);
+    m_fpsGroup->addAction(tr("60 fps"))->setData(60);
     m_fpsGroup->addAction(tr("50 fps"))->setData(50);
     m_fpsGroup->addAction(tr("25 fps"))->setData(25);
     m_fpsGroup->addAction(tr("10 fps"))->setData(10);
@@ -227,7 +229,7 @@ void QSUIVisualization::readSettings()
     settings.beginGroup(u"Simple"_s);
     //general settings
     m_show_cover = settings.value(u"vis_show_cover"_s, true).toBool();
-    m_timer->setInterval(1000 / settings.value(u"vis_refresh_rate"_s, 25).toInt());
+    m_timer->setInterval(1000 / qBound(5, settings.value(u"vis_refresh_rate"_s, 25).toInt(), 60));
     QString visName = settings.value(u"vis_type"_s, u"analyzer"_s).toString();
     QString colorMode = settings.value(u"color_mode"_s, u"light"_s).toString();
     QSUiColorScheme scheme;
@@ -247,7 +249,7 @@ void QSUIVisualization::readSettings()
     double peaks_falloff = settings.value(u"vis_peaks_falloff"_s, 0.2).toDouble();
     double analyzer_falloff = settings.value(u"vis_analyzer_falloff"_s, 2.2).toDouble();
     bool show_peaks = settings.value(u"vis_show_peaks"_s, true).toBool();
-    QString analyzer_type = settings.value(u"vis_analyzer_type"_s, u"cells"_s).toString();
+    QString analyzer_type = settings.value(u"vis_analyzer_type"_s, u"rounded"_s).toString();
 
     if(!m_update)
     {
@@ -428,7 +430,7 @@ QString QSUiAnalyzer::name() const
 void QSUiAnalyzer::process(float *buffer, int width, int height)
 {
     int rows = qMax((height - 2) / m_cell_size.height(),2);
-    int cols = qMax((width - 2) / m_cell_size.width(),1);
+    int cols = qBound(1, (width - 2) / m_cell_size.width(), 128);
     m_height = height;
 
     if(m_rows != rows || m_cols != cols)
@@ -510,6 +512,18 @@ void QSUiAnalyzer::draw(QPainter *p, int offset)
             p->fillRect(x, m_height - 4, m_cell_size.width() - 1, -int(m_intern_vis_data[j] - 1)* m_cell_size.height() + 4, m_brush);
         }
 
+        else if(m_analyzerType == Rounded && m_intern_vis_data[j] > 0)
+        {
+            const qreal h = qMin(qreal(m_height - 2), m_intern_vis_data[j] * m_cell_size.height());
+            if(h > 0)
+            {
+                p->setRenderHint(QPainter::Antialiasing);
+                p->setPen(Qt::NoPen);
+                p->setBrush(m_brush);
+                p->drawRoundedRect(QRectF(x, m_height - h, m_cell_size.width() - 3, h), 4, 4);
+            }
+        }
+
         if (m_show_peaks && m_peaks[j] > 1)
         {
             p->fillRect(x, m_height - int(m_peaks[j] - 1) * m_cell_size.height(),
@@ -537,7 +551,9 @@ void QSUiAnalyzer::readSettings(const QSUiColorScheme *scheme)
     m_analyzer_falloff = settings.value(u"vis_analyzer_falloff"_s, 2.2).toDouble();
     m_show_peaks = settings.value(u"vis_show_peaks"_s, true).toBool();
     QString analyzer_type = settings.value(u"vis_analyzer_type"_s, u"cells"_s).toString();
-    if(analyzer_type == "lines"_L1)
+    if(analyzer_type == "rounded"_L1)
+        m_analyzerType = Rounded;
+    else if(analyzer_type == "lines"_L1)
         m_analyzerType = Lines;
     else
         m_analyzerType = Cells;
