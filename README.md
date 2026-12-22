@@ -8,7 +8,7 @@ LinAmp 1.0 přináší vzhled Graphite, klasické skiny, ekvalizér, hudební kn
 - Ubuntu 24.04 amd64 používá balíček DEB.
 - Windows x64 používá nepodepsaný instalátor NSIS pro aktuálního uživatele.
 
-Opraveno ukládání fronty Last.fm po potvrzení dávky a zpracování ignorovaných souborů při skenování knihovny. Kontrolní součty instalátorů jsou v SHA256SUMS. Přehrávání na fyzickém zařízení a přihlášení k živému účtu Last.fm nebyly při vydání ověřeny.
+Opraveno ukládání fronty Last.fm po potvrzení dávky a zpracování ignorovaných souborů při skenování knihovny. Balíčky RPM, DEB a EXE nejsou digitálně podepsané. Kontrolní součty instalátorů jsou v SHA256SUMS. Přehrávání na fyzickém zařízení a přihlášení k živému účtu Last.fm nebyly při vydání ověřeny.
 
 ## Build
 

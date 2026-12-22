@@ -23,7 +23,7 @@ jobs:
     container: fedora:45
     steps:
       - uses: actions/checkout@v4
-      - run: dnf install -y gcc-c++ cmake ninja-build pkgconf-pkg-config qt6-qtbase-devel qt6-qttools-devel qt6-qtmultimedia-devel taglib-devel libX11-devel libxcb-devel alsa-lib-devel pipewire-devel pulseaudio-libs-devel libcurl-devel mpg123-devel flac-devel libvorbis-devel opusfile-devel libsndfile-devel ffmpeg-free-devel rpm-build cpio
+      - run: dnf install --setopt=max_parallel_downloads=10 -y gcc-c++ cmake ninja-build pkgconf-pkg-config qt6-qtbase-devel qt6-qttools-devel qt6-qtmultimedia-devel taglib-devel libX11-devel libxcb-devel alsa-lib-devel pipewire-devel pulseaudio-libs-devel libcurl-devel mpg123-devel flac-devel libvorbis-devel opusfile-devel libsndfile-devel ffmpeg-free-devel rpm-build bsdtar
       - run: bash tools/package-linux.sh RPM
       - uses: actions/upload-artifact@v4
         with:

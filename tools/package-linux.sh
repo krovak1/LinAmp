@@ -19,9 +19,9 @@ if [[ $format == DEB ]]; then
   dpkg-deb -x "$pkg" check-root
   root="$PWD/check-root/usr"
 else
-  rpm -K "$pkg"
+  rpm -K --nosignature "$pkg"
   mkdir -p check-root
-  rpm2cpio "$pkg" | (cd check-root && cpio -idm)
+  bsdtar -xf "$pkg" -C check-root
   root="$PWD/check-root/usr"
 fi
 for plugin in library scrobbler; do test -s "$root/$lib"/linamp-*/General/lib"$plugin".so; done
