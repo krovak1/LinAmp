@@ -31,6 +31,12 @@
 #include <QXmlStreamReader>
 #include <QXmlStreamWriter>
 #include <QIcon>
+#include <QJsonDocument>
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QComboBox>
+#include <QLayout>
+#include <QSet>
 #include <algorithm>
 #include <qmmp/qmmpsettings.h>
 #include <qmmp/qmmp.h>
@@ -90,6 +96,17 @@ StreamWindow::StreamWindow(QWidget *parent)
                 on_addPushButton_clicked();
         });
     }
+    auto *country = new QComboBox(this);
+    country->setObjectName(QStringLiteral("radioCountry"));
+    country->addItem(tr("Czechia"), QStringLiteral("CZ"));
+    country->addItem(tr("Croatia"), QStringLiteral("HR"));
+    country->addItem(tr("Worldwide (Icecast)"), QString());
+    if(layout())
+        layout()->addWidget(country);
+    connect(country, &QComboBox::currentIndexChanged, this, [this](int) {
+        if(!m_requestReply)
+            on_updatePushButton_clicked();
+    });
     m_ui->statusLabel->hide();
 
     m_http = new QNetworkAccessManager(this);
@@ -126,8 +143,7 @@ StreamWindow::StreamWindow(QWidget *parent)
     QFile file(Qmmp::configDir() + u"/streambrowser/icecast.xml"_s);
     if(file.open(QIODevice::ReadOnly))
         readXml(&file, m_iceCastModel);
-    else
-        on_updatePushButton_clicked();
+    on_updatePushButton_clicked();
     QFile file2(Qmmp::configDir() + u"/streambrowser/favorites.xml"_s);
     if(file2.open(QIODevice::ReadOnly))
         readXml(&file2, m_favoritesModel);
@@ -161,6 +177,7 @@ StreamWindow::~StreamWindow()
 void StreamWindow::showText(QNetworkReply *reply)
 {
     m_ui->updatePushButton->setEnabled(true);
+    if(auto *country = findChild<QComboBox *>(QStringLiteral("radioCountry"))) country->setEnabled(true);
     m_ui->statusLabel->setText(tr("Done"));
     if (reply->error() != QNetworkReply::NoError)
     {
@@ -173,7 +190,40 @@ void StreamWindow::showText(QNetworkReply *reply)
     if(m_requestReply == reply)
     {
         m_requestReply = nullptr;
-        readXml(reply, m_iceCastModel);
+        if(reply->property("countryCatalog").toBool())
+        {
+            QJsonParseError error;
+            const auto doc = QJsonDocument::fromJson(reply->readAll(), &error);
+            if(error.error != QJsonParseError::NoError || !doc.isArray())
+            {
+                m_ui->statusLabel->setText(tr("Invalid station catalog"));
+                reply->deleteLater();
+                return;
+            }
+            m_iceCastModel->removeRows(0, m_iceCastModel->rowCount());
+            QSet<QString> urls;
+            for(const auto &value : doc.array())
+            {
+                const auto station = value.toObject();
+                const QString url = station.value(QStringLiteral("url_resolved")).toString();
+                const QUrl parsed(url);
+                if(!parsed.isValid() || parsed.host().isEmpty() ||
+                   (parsed.scheme() != QStringLiteral("http") && parsed.scheme() != QStringLiteral("https")) ||
+                   urls.contains(url))
+                    continue;
+                urls.insert(url);
+                auto *name = new QStandardItem(station.value(QStringLiteral("name")).toString());
+                name->setData(url);
+                name->setToolTip(url);
+                m_iceCastModel->appendRow({name,
+                    new QStandardItem(station.value(QStringLiteral("tags")).toString()),
+                    new QStandardItem(QString::number(station.value(QStringLiteral("bitrate")).toInt())),
+                    new QStandardItem(station.value(QStringLiteral("codec")).toString())});
+            }
+            m_ui->statusLabel->setText(tr("%1 stations").arg(m_iceCastModel->rowCount()));
+        }
+        else
+            readXml(reply, m_iceCastModel);
     }
     reply->deleteLater();
 }
@@ -184,9 +234,14 @@ void StreamWindow::on_updatePushButton_clicked()
         return;
     QNetworkRequest request;
     request.setTransferTimeout(30000);
-    request.setUrl(QUrl(u"https://dir.xiph.org/yp.xml"_s));
+    auto *country = findChild<QComboBox *>(QStringLiteral("radioCountry"));
+    const QString code = country ? country->currentData().toString() : QString();
+    request.setUrl(code.isEmpty() ? QUrl(QStringLiteral("https://dir.xiph.org/yp.xml")) :
+        QUrl(QStringLiteral("https://de1.api.radio-browser.info/json/stations/bycountrycodeexact/%1?hidebroken=true&order=votes&reverse=true&limit=1000").arg(code)));
     request.setRawHeader("User-Agent", QStringLiteral("qmmp/%1").arg(Qmmp::strVersion()).toLatin1());
     m_requestReply = m_http->get(request);
+    m_requestReply->setProperty("countryCatalog", !code.isEmpty());
+    if(country) country->setEnabled(false);
     m_ui->updatePushButton->setEnabled(false);
     m_ui->statusLabel->setText(tr("Receiving"));
     m_ui->statusLabel->show();
