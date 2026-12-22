@@ -462,8 +462,25 @@ void QSUiMainWindow::createWidgets()
     auto *header = new QWidget(workspace);
     header->setObjectName(QStringLiteral("linampNowPlaying"));
     header->setStyleSheet(QStringLiteral("#linampNowPlaying { background: palette(alternate-base); border-radius: 10px; }"));
-    auto *headerLayout = new QVBoxLayout(header);
-    headerLayout->setContentsMargins(16, 12, 16, 12);
+    auto *headerRow = new QHBoxLayout(header);
+    headerRow->setContentsMargins(12, 12, 16, 12);
+    headerRow->setSpacing(16);
+    auto *artwork = new QSUiCoverWidget(header);
+    artwork->setFixedSize(104, 104);
+    artwork->setAccessibleName(tr("Current album cover"));
+    headerRow->addWidget(artwork);
+    auto *headerLayout = new QVBoxLayout;
+    headerRow->addLayout(headerLayout, 1);
+    connect(m_core, &SoundCore::stateChanged, artwork, [this, artwork](Qmmp::State state) {
+        if (state == Qmmp::Playing)
+            artwork->setCover(MetaDataManager::instance()->getCover(m_core->path()));
+        else if (state == Qmmp::Stopped)
+            artwork->clearCover();
+    });
+    connect(m_core, &SoundCore::trackInfoChanged, artwork, [this, artwork] {
+        if (m_core->state() == Qmmp::Playing || m_core->state() == Qmmp::Paused)
+            artwork->setCover(MetaDataManager::instance()->getCover(m_core->path()));
+    });
     auto *heading = new QLabel(tr("Now playing"), header);
     auto *trackTitle = new QLabel(tr("No track playing"), header);
     trackTitle->setTextFormat(Qt::PlainText);
@@ -476,6 +493,18 @@ void QSUiMainWindow::createWidgets()
     headerLayout->addWidget(heading);
     headerLayout->addWidget(trackTitle);
     layout->addWidget(header);
+    auto *navigation = new QWidget(workspace);
+    auto *navigationLayout = new QHBoxLayout(navigation);
+    navigationLayout->setContentsMargins(0, 0, 0, 0);
+    for (auto *dock : {m_ui->fileSystemDockWidget, m_ui->playlistsDockWidget, m_ui->coverDockWidget})
+    {
+        auto *button = new QToolButton(navigation);
+        button->setDefaultAction(dock->toggleViewAction());
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        navigationLayout->addWidget(button);
+    }
+    navigationLayout->addStretch();
+    layout->addWidget(navigation);
     layout->addWidget(m_tabWidget, 1);
     auto *transport = new QWidget(workspace);
     auto *transportLayout = new QHBoxLayout(transport);
