@@ -79,6 +79,17 @@ StreamWindow::StreamWindow(QWidget *parent)
     m_ui->favoritesTableView->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(m_ui->favoritesTableView, &QTableView::customContextMenuRequested, this, &StreamWindow::execFavoritesMenu);
 
+    m_ui->filterLineEdit->setPlaceholderText(tr("Search radio stations"));
+    for(auto *table : {m_ui->icecastTableView, m_ui->favoritesTableView})
+    {
+        table->setAlternatingRowColors(true);
+        table->verticalHeader()->setDefaultSectionSize(fontMetrics().height() + 12);
+        table->setSortingEnabled(true);
+        connect(table, &QTableView::doubleClicked, this, [this](const QModelIndex &index) {
+            if(index.isValid())
+                on_addPushButton_clicked();
+        });
+    }
     m_ui->statusLabel->hide();
 
     m_http = new QNetworkAccessManager(this);
@@ -149,6 +160,7 @@ StreamWindow::~StreamWindow()
 
 void StreamWindow::showText(QNetworkReply *reply)
 {
+    m_ui->updatePushButton->setEnabled(true);
     m_ui->statusLabel->setText(tr("Done"));
     if (reply->error() != QNetworkReply::NoError)
     {
@@ -168,10 +180,14 @@ void StreamWindow::showText(QNetworkReply *reply)
 
 void StreamWindow::on_updatePushButton_clicked()
 {
+    if(m_requestReply)
+        return;
     QNetworkRequest request;
+    request.setTransferTimeout(30000);
     request.setUrl(QUrl(u"https://dir.xiph.org/yp.xml"_s));
     request.setRawHeader("User-Agent", QStringLiteral("qmmp/%1").arg(Qmmp::strVersion()).toLatin1());
     m_requestReply = m_http->get(request);
+    m_ui->updatePushButton->setEnabled(false);
     m_ui->statusLabel->setText(tr("Receiving"));
     m_ui->statusLabel->show();
 }
@@ -236,6 +252,18 @@ void StreamWindow::addToFavorites()
     {
         QModelIndex source_index = m_iceCastFilterModel->mapToSource(index);
         int row = source_index.row();
+        if(row < 0)
+            continue;
+        const QString url = m_iceCastModel->item(row, 0)->data().toString();
+        bool exists = false;
+        for(int i = 0; i < m_favoritesModel->rowCount(); ++i)
+            if(m_favoritesModel->item(i, 0)->data().toString() == url)
+            {
+                exists = true;
+                break;
+            }
+        if(exists)
+            continue;
         m_favoritesModel->appendRow(QList<QStandardItem *> {
                                         m_iceCastModel->item(row, 0)->clone(),
                                         m_iceCastModel->item(row, 1)->clone(),
@@ -318,7 +346,7 @@ void StreamWindow::removeFromFavorites()
         int current = rows_to_remove[i];
         if(current != prev_row)
         {
-            m_favoritesFilterModel->removeRows(current, 1);
+            m_favoritesModel->removeRow(current);
             prev_row = current;
         }
     }
