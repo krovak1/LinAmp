@@ -69,7 +69,7 @@ jobs:
           path: dist/*.exe
           if-no-files-found: error
   release:
-    if: github.ref == 'refs/heads/main' || (github.ref == 'refs/heads/developer-1.1' && github.event_name == 'push' && contains(github.event.head_commit.message, '[beta-release]'))
+    if: github.ref == 'refs/heads/main'
     permissions:
       contents: write
     needs: [deb, rpm, windows]
@@ -91,8 +91,8 @@ jobs:
           cd packages
           files=("LinAmp-$version-amd64.deb" "LinAmp-$version-x86_64.rpm" "LinAmp-$version-x64-Setup.exe")
           sha256sum "${files[@]}" > SHA256SUMS
-          if [[ "$GITHUB_REF" == "refs/heads/developer-1.1" ]]; then
-            gh release create "v$version-beta.2" --target "$GITHUB_SHA" --prerelease --title "LinAmp $version Beta 2" --notes "Testovací vydání: nové motivy Midnight a Mušle, modernizované playlisty, vizualizace, česká a chorvatská rádia a kontrola aktualizací. Motiv se mění v nabídce Nástroje; vyžaduje restart. Instalátory nejsou digitálně podepsané. Vizuální a praktické testování ještě probíhá." "${files[@]}" SHA256SUMS
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping publication."
           else
             gh release create "$tag" --target "$GITHUB_SHA" --title "LinAmp $version" --notes-file ../RELEASE.md "${files[@]}" SHA256SUMS
           fi
