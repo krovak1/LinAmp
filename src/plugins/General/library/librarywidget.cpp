@@ -26,6 +26,7 @@
 #include <QPushButton>
 #include <QHBoxLayout>
 #include <QTimer>
+#include <QToolButton>
 #include <qmmp/qmmp.h>
 #include "librarymodel.h"
 #include "ui_librarywidget.h"
@@ -56,6 +57,15 @@ LibraryWidget::LibraryWidget(bool dialog, QWidget *parent) :
     toolbar->addWidget(addButton);
     toolbar->addWidget(replaceButton);
     toolbar->addWidget(detailsButton);
+    auto *smartButton = new QToolButton(this);
+    smartButton->setText(tr("Smart playlists"));
+    smartButton->setPopupMode(QToolButton::InstantPopup);
+    auto *smartMenu = new QMenu(smartButton);
+    const QStringList presets = {tr("Random mix"), tr("Recently modified"), tr("Short tracks")};
+    for(int i = 0; i < presets.size(); ++i)
+        smartMenu->addAction(presets.at(i), this, [this, i] { m_model->createSmartPlaylist(i, this); });
+    smartButton->setMenu(smartMenu);
+    toolbar->addWidget(smartButton);
     m_ui->verticalLayout->insertLayout(2, toolbar);
     connect(addButton, &QPushButton::clicked, this, &LibraryWidget::addSelected);
     connect(replaceButton, &QPushButton::clicked, this, &LibraryWidget::replaceSelected);
