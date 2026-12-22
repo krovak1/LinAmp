@@ -39,6 +39,41 @@
 #include <QGridLayout>
 #include <QToolButton>
 #include <qmmp/soundcore.h>
+#ifdef LINAMP_ENABLE_WASABI
+#include <qtWasabi/Host.h>
+#include <qtWasabi/Skin.h>
+#include <QDialog>
+#include <QFileDialog>
+#include <QFileInfo>
+#include <QVBoxLayout>
+#include <qmmp/trackinfo.h>
+#include <qmmpui/mediaplayer.h>
+namespace {
+class LinAmpWasabiHost final : public QObject, public qtWasabi::Host {
+public:
+    explicit LinAmpWasabiHost(QDialog *window) : QObject(window), window(window) {}
+    qint64 positionMs() const override { return SoundCore::instance()->elapsed(); }
+    qint64 durationMs() const override { return SoundCore::instance()->duration(); }
+    int volume() const override { return SoundCore::instance()->volume(); }
+    bool isPlaying() const override { return SoundCore::instance()->state() == Qmmp::Playing; }
+    bool isPaused() const override { return SoundCore::instance()->state() == Qmmp::Paused; }
+    QString songTitle() const override { return SoundCore::instance()->trackInfo().value(Qmmp::TITLE); }
+    QString songFilename() const override { return SoundCore::instance()->path(); }
+    void play() override { MediaPlayer::instance()->play(); }
+    void pause() override { MediaPlayer::instance()->pause(); }
+    void stop() override { MediaPlayer::instance()->stop(); }
+    void next() override { MediaPlayer::instance()->next(); }
+    void prev() override { MediaPlayer::instance()->previous(); }
+    void seekMs(qint64 ms) override { SoundCore::instance()->seek(ms); }
+    void setVolume(int v) override { SoundCore::instance()->setVolume(qBound(0,v,100)); }
+    bool close() override { window->close(); return true; }
+    bool minimize() override { window->showMinimized(); return true; }
+private:
+    QDialog *window;
+};
+}
+#endif
+
 #include <qmmp/decoder.h>
 #include <qmmp/metadatamanager.h>
 #include <qmmp/effect.h>
@@ -254,6 +289,28 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     QSettings themeSettings;
     const bool mussel = themeSettings.value(QStringLiteral("Simple/linamp_theme"), QStringLiteral("midnight")).toString() == QStringLiteral("mussel");
     setStyleSheet(mussel ? musselStyle : midnightStyle);
+#ifdef LINAMP_ENABLE_WASABI
+    auto *modernAction = m_ui->menuTools->addAction(tr("Open modern Winamp skin (.wal)"));
+    connect(modernAction, &QAction::triggered, this, [this] {
+        const auto path = QFileDialog::getOpenFileName(this, tr("Open modern skin"), {}, tr("Modern skins (*.wal);;Skin XML (skin.xml)"));
+        if(path.isEmpty()) return;
+        auto *dialog = new QDialog(this);
+        dialog->setAttribute(Qt::WA_DeleteOnClose);
+        auto *host = new LinAmpWasabiHost(dialog);
+        auto *skin = new qtWasabi::Skin(host, host);
+        const auto input = path.endsWith(QStringLiteral("skin.xml")) ? QFileInfo(path).absolutePath() : path;
+        if(!skin->load(input) || !skin->widget()) {
+            delete dialog;
+            QMessageBox::warning(this, tr("Modern skin"), tr("Unable to load skin."));
+            return;
+        }
+        auto *layout = new QVBoxLayout(dialog);
+        layout->setContentsMargins(0,0,0,0);
+        layout->addWidget(skin->widget());
+        dialog->setWindowTitle(skin->skinName());
+        dialog->show();
+    });
+#endif
     auto *themeMenu = m_ui->menuTools->addMenu(tr("LinAmp appearance"));
     for(const auto &name : {QStringLiteral("midnight"), QStringLiteral("mussel")})
     {
