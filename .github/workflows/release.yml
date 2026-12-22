@@ -1,0 +1,80 @@
+name: LinAmp installers and release
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ pkg-config qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-multimedia-dev libqt6sql6-sqlite libtag1-dev libx11-dev libxcb1-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libcurl4-openssl-dev libmpg123-dev libflac-dev libvorbis-dev libopusfile-dev libavcodec-dev libavformat-dev libavutil-dev libsndfile1-dev
+      - run: bash tools/package-linux.sh DEB
+      - uses: actions/upload-artifact@v4
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+  rpm:
+    runs-on: ubuntu-24.04
+    container: fedora:45
+    steps:
+      - uses: actions/checkout@v4
+      - run: dnf install -y gcc-c++ cmake ninja-build pkgconf-pkg-config qt6-qtbase-devel qt6-qttools-devel qt6-qtmultimedia-devel taglib-devel libX11-devel libxcb-devel alsa-lib-devel pipewire-devel pulseaudio-libs-devel libcurl-devel mpg123-devel flac-devel libvorbis-devel opusfile-devel libsndfile-devel ffmpeg-free-devel rpm-build
+      - run: bash tools/package-linux.sh RPM
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rpm
+          path: dist/*.rpm
+          if-no-files-found: error
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-multimedia mingw-w64-ucrt-x86_64-taglib
+            mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-mpg123 mingw-w64-ucrt-x86_64-flac
+            mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-opusfile
+            mingw-w64-ucrt-x86_64-libiconv mingw-w64-ucrt-x86_64-nsis
+      - run: bash tools/package-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*.exe
+          if-no-files-found: error
+  release:
+    needs: [deb, rpm, windows]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: packages
+          merge-multiple: true
+      - name: Publish installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v$(sed -n 's/^project(LinAmp VERSION \([^)]*\)).*/\1/p' CMakeLists.txt)"
+          if [[ "$GITHUB_REF" == refs/tags/* ]]; then
+            [[ "$GITHUB_REF_NAME" == "$tag" ]]
+          fi
+          ls packages/*.deb packages/*.rpm packages/*.exe
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" --target "$GITHUB_SHA" --title "LinAmp $tag Beta" --prerelease --notes "Linux and Windows installers."
+          fi
+          gh release upload "$tag" packages/*.deb packages/*.rpm packages/*.exe --clobber
