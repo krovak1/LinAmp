@@ -69,6 +69,41 @@ public:
     void prev() override { MediaPlayer::instance()->previous(); }
     void seekMs(qint64 ms) override { SoundCore::instance()->seek(ms); }
     void setVolume(int v) override { SoundCore::instance()->setVolume(qBound(0,v,100)); }
+    double sliderPosition(const QString &action, const QString &param) const override {
+        if(action.compare(QStringLiteral("EQ_BAND"), Qt::CaseInsensitive) != 0)
+            return qtWasabi::Host::sliderPosition(action, param);
+        const auto eq = SoundCore::instance()->eqSettings();
+        if(param.compare(QStringLiteral("preamp"), Qt::CaseInsensitive) == 0)
+            return qBound(0.0, (eq.preamp()+12.0)/24.0, 1.0);
+        bool ok = false;
+        const int band = param.toInt(&ok)-1;
+        if(!ok || band < 0 || band >= 10 || eq.bands() != 10) return -1.0;
+        return qBound(0.0, (eq.gain(band)+12.0)/24.0, 1.0);
+    }
+    void setSliderPosition(const QString &action, double v, const QString &param) override {
+        if(action.compare(QStringLiteral("EQ_BAND"), Qt::CaseInsensitive) != 0) {
+            qtWasabi::Host::setSliderPosition(action, v, param);
+            return;
+        }
+        auto *core = SoundCore::instance();
+        auto eq = core->eqSettings();
+        const double gain = qBound(0.0,v,1.0)*24.0-12.0;
+        if(param.compare(QStringLiteral("preamp"), Qt::CaseInsensitive) == 0)
+            eq.setPreamp(gain);
+        else {
+            bool ok = false;
+            const int band = param.toInt(&ok)-1;
+            if(!ok || band < 0 || band >= 10 || eq.bands() != 10) return;
+            eq.setGain(band,gain);
+        }
+        core->setEqSettings(eq);
+    }
+    qint64 playlistRowDurationMs(int row) const override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        if(!m || row < 0 || row >= m->trackCount()) return 0;
+        auto *t = m->track(row);
+        return t ? t->duration() : 0;
+    }
     int playlistRowCount() const override {
         auto *m = PlayListManager::instance()->currentPlayList();
         return m ? m->trackCount() : 0;
