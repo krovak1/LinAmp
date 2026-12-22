@@ -132,7 +132,8 @@ private:
     enum AnalyzerType
     {
         Cells = 0,
-        Lines
+        Lines,
+        Rounded
     };
 
     int m_cols = 0, m_rows = 0;
