@@ -18,6 +18,14 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.         *
  ***************************************************************************/
 #include <QPushButton>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QVersionNumber>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QSizePolicy>
@@ -738,6 +746,43 @@ void QSUiMainWindow::createActions()
     connect(m_core, &SoundCore::mutedChanged, ACTION(QSUiActionManager::VOL_MUTE), &QAction::setChecked);
 
     //help menu
+    auto *updateAction = m_ui->menuHelp->addAction(tr("Check for updates"));
+    auto *updateNetwork = new QNetworkAccessManager(this);
+    connect(updateAction, &QAction::triggered, this, [this, updateAction, updateNetwork] {
+        updateAction->setEnabled(false);
+        QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/krovak1/LinAmp/releases/latest")));
+        request.setRawHeader("User-Agent", "LinAmp");
+        request.setTransferTimeout(15000);
+        auto *reply = updateNetwork->get(request);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, updateAction] {
+            updateAction->setEnabled(true);
+            const auto error = reply->error();
+            const auto payload = reply->readAll();
+            reply->deleteLater();
+            if(error != QNetworkReply::NoError)
+            {
+                QMessageBox::warning(this, tr("Updates"), tr("Unable to check for updates."));
+                return;
+            }
+            QString tag = QJsonDocument::fromJson(payload).object().value(QStringLiteral("tag_name")).toString();
+            if(tag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive))
+                tag.remove(0, 1);
+            const auto latest = QVersionNumber::fromString(tag);
+            const auto current = QVersionNumber::fromString(QStringLiteral(LINAMP_RELEASE_VERSION));
+            if(latest.isNull() || current.isNull())
+            {
+                QMessageBox::warning(this, tr("Updates"), tr("Unable to determine release version."));
+                return;
+            }
+            if(QVersionNumber::compare(latest.normalized(), current.normalized()) > 0)
+            {
+                if(QMessageBox::question(this, tr("Updates"), tr("LinAmp %1 is available. Open the download page?").arg(latest.toString())) == QMessageBox::Yes)
+                    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/krovak1/LinAmp/releases/latest")));
+            }
+            else
+                QMessageBox::information(this, tr("Updates"), tr("No newer stable release is available."));
+        });
+    });
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT_UI, this, &QSUiMainWindow::aboutUi));
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT, this, &QSUiMainWindow::about));
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT_QT, qApp, &QApplication::aboutQt));
