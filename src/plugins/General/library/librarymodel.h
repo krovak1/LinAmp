@@ -51,6 +51,7 @@ public:
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     void setFilter(const QString &filter);
     void refresh();
+    void createSmartPlaylist(int preset, QWidget *parent);
     void add(const QModelIndexList &indexes);
     void replace(const QModelIndexList &indexes);
     void showTrackInformation(const QModelIndexList &indexes, QWidget *parent = nullptr);
