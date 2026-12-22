@@ -48,6 +48,7 @@ xml=f'''<?xml version="1.0" encoding="UTF-8"?>
 <text id="track" x="30" y="55" w="460" h="26" display="songtitle" color="28,30,53" fontsize="18"/>
 <text id="time" x="30" y="87" w="180" h="20" display="time" color="61,74,143" fontsize="14"/>
 {buttons}
+<vis id="spectrum" x="290" y="84" w="190" h="28"/>
 <slider id="seek" x="30" y="118" w="460" h="14" action="SEEK" image="slider-track" thumb="slider-thumb"/>
 <text id="playlist-label" x="30" y="183" w="460" h="24" text="PLAYLIST" color="61,74,143" fontsize="14"/>
 <playlistpro id="playlist" x="30" y="210" w="460" h="130"/>
