@@ -34,11 +34,11 @@ QSUiColorScheme::QSUiColorScheme()
     QString groupText = qApp->palette("QListView").color(QPalette::Text).name();
 
     m_descriptors = {
-        { VIS_COLOR_1,                 { u"vis_color1"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
-        { VIS_COLOR_2,                 { u"vis_color2"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
-        { VIS_COLOR_3,                 { u"vis_color3"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
+        { VIS_COLOR_1,                 { u"vis_color1"_s, u"#54D6BD"_s, u"#54D6BD"_s }},
+        { VIS_COLOR_2,                 { u"vis_color2"_s, u"#2EA7A0"_s, u"#2EA7A0"_s }},
+        { VIS_COLOR_3,                 { u"vis_color3"_s, u"#B6F6E8"_s, u"#B6F6E8"_s }},
         { VIS_PEAKS,                   { u"vis_peak_color"_s, u"#DDDDDD"_s, u"#DCDCDC"_s }},
-        { VIS_BACKGROUND,              { u"vis_bg_color"_s, u"Black"_s, u"Black"_s }},
+        { VIS_BACKGROUND,              { u"vis_bg_color"_s, u"#171E2A"_s, u"#171E2A"_s }},
         { PL_BACKGROUND_1,             { u"pl_bg1_color"_s, normalBg, u"#3D3D3D"_s }},
         { PL_BACKGROUND_2,             { u"pl_bg2_color"_s, alternate, u"#5C5B5A"_s }},
         { PL_HIGHLIGHTED_BACKGROUND,   { u"pl_highlight_color"_s, selectedBg, u"#12608a"_s }},
@@ -49,9 +49,9 @@ QSUiColorScheme::QSUiColorScheme()
         { PL_GROUP_BACKGROUND,         { u"pl_group_bg"_s, normalBg, u"#3D3D3D"_s }},
         { PL_CURRENT_TRACK_TEXT,       { u"pl_current_text_color"_s, current, u"#FFFFFF"_s }},
         { PL_CURRENT_TRACK_BACKGROUND, { u"pl_current_bg_color"_s, normalBg, u"#3D3D3D"_s }},
-        { WFSB_BACKGROUND,             { u"wfsb_bg_color"_s, u"Black"_s, u"Black"_s }},
-        { WFSB_PROGRESSBAR,            { u"wfsb_progressbar_color"_s, u"#9633CA10"_s, u"#9633CA10"_s }},
-        { WFSB_WAVEFORM,               { u"wfsb_waveform_color"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
+        { WFSB_BACKGROUND,             { u"wfsb_bg_color"_s, u"#171E2A"_s, u"#171E2A"_s }},
+        { WFSB_PROGRESSBAR,            { u"wfsb_progressbar_color"_s, u"#9654D6BD"_s, u"#9654D6BD"_s }},
+        { WFSB_WAVEFORM,               { u"wfsb_waveform_color"_s, u"#54D6BD"_s, u"#54D6BD"_s }},
         { WFSB_RMS,                    { u"wfsb_rms_color"_s, u"#DDDDDD"_s, u"#DDDDDD"_s }}
     };
 
