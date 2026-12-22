@@ -38,6 +38,16 @@ LibraryWidget::LibraryWidget(bool dialog, QWidget *parent) :
     m_ui->setupUi(this);
     m_model = new LibraryModel(this);
     m_ui->treeView->setModel(m_model);
+    m_ui->treeView->setAlternatingRowColors(true);
+    m_ui->treeView->setUniformRowHeights(true);
+    m_ui->verticalLayout->setContentsMargins(12, 12, 12, 12);
+    m_ui->verticalLayout->setSpacing(10);
+    auto *heading = new QLabel(tr("Music library"), this);
+    QFont headingFont = heading->font();
+    headingFont.setBold(true);
+    headingFont.setPointSizeF(headingFont.pointSizeF() > 0 ? headingFont.pointSizeF() * 1.5 : 18.0);
+    heading->setFont(headingFont);
+    m_ui->verticalLayout->insertWidget(0, heading);
     m_ui->filterLineEdit->setPlaceholderText(tr("Search music library"));
     auto *toolbar = new QHBoxLayout;
     auto *addButton = new QPushButton(tr("Add to playlist"), this);
@@ -46,14 +56,22 @@ LibraryWidget::LibraryWidget(bool dialog, QWidget *parent) :
     toolbar->addWidget(addButton);
     toolbar->addWidget(replaceButton);
     toolbar->addWidget(detailsButton);
-    m_ui->verticalLayout->insertLayout(1, toolbar);
+    m_ui->verticalLayout->insertLayout(2, toolbar);
     connect(addButton, &QPushButton::clicked, this, &LibraryWidget::addSelected);
     connect(replaceButton, &QPushButton::clicked, this, &LibraryWidget::replaceSelected);
     connect(detailsButton, &QPushButton::clicked, this, &LibraryWidget::showTrackInformation);
-    setStyleSheet(QStringLiteral("QWidget { background: #202523; color: #dce5df; }"
-        "QLineEdit,QTreeView { background: #111613; border: 1px solid #49584e; selection-background-color: #315d3b; }"
-        "QPushButton { background: #303a33; border: 1px solid #64746a; padding: 5px; }"
-        "QPushButton:hover { border-color: #8ae89a; }"));
+    setStyleSheet(QStringLiteral(
+        "QLineEdit,QTreeView { background: palette(base); border: 1px solid palette(mid); border-radius: 7px; }"
+        "QLineEdit { padding: 8px; }"
+        "QTreeView::item { min-height: 28px; }"
+        "QPushButton { padding: 7px 10px; border: 1px solid palette(mid); border-radius: 6px; background: palette(button); }"
+        "QPushButton:hover { border-color: palette(highlight); }"));
+    auto *expandButton = new QPushButton(tr("Expand all"), this);
+    auto *collapseButton = new QPushButton(tr("Collapse all"), this);
+    toolbar->addWidget(expandButton);
+    toolbar->addWidget(collapseButton);
+    connect(expandButton, &QPushButton::clicked, m_ui->treeView, &QTreeView::expandAll);
+    connect(collapseButton, &QPushButton::clicked, m_ui->treeView, &QTreeView::collapseAll);
 
     if(dialog)
     {
