@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+<id>io.github.krovak1.LinAmp</id><metadata_license>CC0-1.0</metadata_license><project_license>GPL-2.0-or-later</project_license>
+<name>LinAmp</name><summary>Classic audio player</summary><summary xml:lang="cs">Klasický hudební přehrávač</summary>
+<description><p>Audio player with classic skins, music library and Last.fm support.</p></description>
+<launchable type="desktop-id">linamp.desktop</launchable><url type="homepage">https://github.com/krovak1/LinAmp</url><url type="bugtracker">https://github.com/krovak1/LinAmp/issues</url>
+</component>

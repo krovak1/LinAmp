@@ -1,0 +1,6 @@
+[Text]
+Normal=#c7dce5
+Current=#74f5d0
+NormalBG=#0b1720
+SelectedBG=#254a57
+Font=Fixed

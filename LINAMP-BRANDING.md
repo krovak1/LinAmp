@@ -1,0 +1,1 @@
+LinAmp branding preview. Original copyright, GPL license, upstream source identifiers and attribution retained. User-facing labels and application icon updated. Runtime rendering and builds not yet tested.

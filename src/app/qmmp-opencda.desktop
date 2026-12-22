@@ -1,0 +1,25 @@
+[Desktop Entry]
+X-KDE-Solid-Predicate=[ StorageVolume.ignored == false AND OpticalDisc.availableContent & 'Audio' ]
+Type=Service
+Actions=open;
+
+[Desktop Action open]
+Name=Open with LinAmp
+Name[de]=Mit LinAmp öffnen
+Name[el]=Άνοιγμα με το LinAmp
+Name[es]=Abrir con LinAmp
+Name[fi]=Avaa LinAmp:llä
+Name[fr]=Ouvrir avec LinAmp
+Name[gl_ES]=Abrir con LinAmp
+Name[it]=Apri con LinAmp
+Name[ja]=LinAmp で開く
+Name[ko]=LinAmp로 열기
+Name[nl]=Openen met LinAmp
+Name[pl_PL]=Otwórz za pomocą LinAmp
+Name[pt]=Abrir com LinAmp
+Name[ru]=Открыть с помощью LinAmp
+Name[tr]=LinAmp ile aç
+Name[zh_CN]=使用 LinAmp 打开
+Name[zh_TW]=用LinAmp打開
+Exec=linamp cdda://%d
+Icon=linamp

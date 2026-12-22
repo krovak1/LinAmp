@@ -1,0 +1,37 @@
+name: LinAmp development builds
+on: [push, pull_request, workflow_dispatch]
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y cmake g++ pkg-config qt6-base-dev qt6-tools-dev qt6-tools-dev-tools qt6-multimedia-dev libqt6sql6-sqlite libtag1-dev libx11-dev libxcb1-dev libasound2-dev libpulse-dev libpipewire-0.3-dev libcurl4-openssl-dev libmpg123-dev libflac-dev libvorbis-dev libopusfile-dev libavcodec-dev libavformat-dev libavutil-dev libsndfile1-dev
+      - run: bash tools/build-linux.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinAmp-Linux-development
+          path: stage-linux/
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-qt6-base mingw-w64-ucrt-x86_64-qt6-tools
+            mingw-w64-ucrt-x86_64-qt6-multimedia mingw-w64-ucrt-x86_64-taglib
+            mingw-w64-ucrt-x86_64-curl mingw-w64-ucrt-x86_64-ffmpeg
+            mingw-w64-ucrt-x86_64-mpg123 mingw-w64-ucrt-x86_64-flac
+            mingw-w64-ucrt-x86_64-libvorbis mingw-w64-ucrt-x86_64-opusfile
+      - run: bash tools/build-windows.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinAmp-Windows-development
+          path: stage-windows/
