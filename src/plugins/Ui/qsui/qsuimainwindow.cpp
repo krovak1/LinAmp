@@ -21,6 +21,7 @@
 #include <QHBoxLayout>
 #include <QVBoxLayout>
 #include <QSizePolicy>
+#include <QSlider>
 #include <QLabel>
 #include <QTreeView>
 #include <QMessageBox>
@@ -476,6 +477,50 @@ void QSUiMainWindow::createWidgets()
     headerLayout->addWidget(trackTitle);
     layout->addWidget(header);
     layout->addWidget(m_tabWidget, 1);
+    auto *transport = new QWidget(workspace);
+    auto *transportLayout = new QHBoxLayout(transport);
+    transportLayout->setContentsMargins(8, 6, 8, 6);
+    auto *elapsed = new QLabel(QStringLiteral("0:00"), transport);
+    auto *progress = new QSlider(Qt::Horizontal, transport);
+    progress->setRange(0, 0);
+    progress->setAccessibleName(tr("Playback position"));
+    auto *duration = new QLabel(QStringLiteral("0:00"), transport);
+    auto formatTime = [](qint64 ms) {
+        const qint64 seconds = qMax<qint64>(0, ms / 1000);
+        return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    };
+    for (int actionId : {QSUiActionManager::PREVIOUS, QSUiActionManager::PLAY_PAUSE,
+                         QSUiActionManager::NEXT, QSUiActionManager::STOP})
+    {
+        auto *button = new QToolButton(transport);
+        button->setDefaultAction(ACTION(actionId));
+        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        transportLayout->addWidget(button);
+    }
+    transportLayout->addWidget(elapsed);
+    transportLayout->addWidget(progress, 1);
+    transportLayout->addWidget(duration);
+    connect(m_core, &SoundCore::elapsedChanged, transport, [this, progress, elapsed, duration, formatTime](qint64 ms) {
+        const qint64 total = m_core->duration();
+        if (!progress->isSliderDown()) {
+            progress->setRange(0, int(qBound<qint64>(0, total / 1000, 2147483647)));
+            progress->setValue(int(qBound<qint64>(0, ms / 1000, progress->maximum())));
+        }
+        elapsed->setText(formatTime(ms));
+        duration->setText(formatTime(total));
+    });
+    connect(progress, &QSlider::sliderReleased, this, [this, progress] {
+        if (progress->maximum() > 0)
+            m_core->seek(qint64(progress->value()) * 1000);
+    });
+    connect(m_core, &SoundCore::stateChanged, transport, [progress, elapsed, duration](Qmmp::State state) {
+        if (state == Qmmp::Stopped) {
+            progress->setRange(0, 0);
+            elapsed->setText(QStringLiteral("0:00"));
+            duration->setText(QStringLiteral("0:00"));
+        }
+    });
+    layout->addWidget(transport);
     setCentralWidget(workspace);
     connect(this, &QWidget::windowTitleChanged, trackTitle, [this, trackTitle](const QString &title) {
         trackTitle->setText(title == tr("LinAmp") ? tr("No track playing") : title);
