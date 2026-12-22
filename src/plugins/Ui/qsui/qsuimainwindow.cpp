@@ -540,8 +540,8 @@ void QSUiMainWindow::createWidgets()
     connect(m_core, &SoundCore::elapsedChanged, transport, [this, progress, elapsed, duration, formatTime](qint64 ms) {
         const qint64 total = m_core->duration();
         if (!progress->isSliderDown()) {
-            progress->setRange(0, int(qBound<qint64>(0, total / 1000, 2147483647)));
-            progress->setValue(int(qBound<qint64>(0, ms / 1000, progress->maximum())));
+            progress->setRange(0, int(qBound<qint64>(qint64(0), total / 1000, qint64(2147483647))));
+            progress->setValue(int(qBound<qint64>(qint64(0), ms / 1000, qint64(progress->maximum()))));
         }
         elapsed->setText(formatTime(ms));
         duration->setText(formatTime(total));
