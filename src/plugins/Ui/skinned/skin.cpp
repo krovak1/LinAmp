@@ -39,13 +39,94 @@
 #include "skin.h"
 #include "cursorimage.h"
 
+// Generate a separate classic sprite skin from the bundled, GPL-licensed artwork.
+// Keep the original sprite dimensions and alpha channel for Winamp compatibility.
+static QString installMusselClassic()
+{
+    const QString target = Qmmp::userDataPath() + QStringLiteral("/skins/Mussel Classic");
+    if(!QDir().mkpath(target))
+        return {};
+    QDir out(target);
+    if(out.exists(QStringLiteral(".mussel-v1")))
+        return target;
+    const QDir source(QStringLiteral(":/glare"));
+    const auto files = source.entryInfoList({QStringLiteral("*.png")}, QDir::Files);
+    if(files.isEmpty())
+        return {};
+    for(const auto &file : files)
+    {
+        QImage img(file.filePath());
+        if(img.isNull())
+            return {};
+        img = img.convertToFormat(QImage::Format_ARGB32);
+        for(int y = 0; y < img.height(); ++y)
+        {
+            auto *row = reinterpret_cast<QRgb *>(img.scanLine(y));
+            for(int x = 0; x < img.width(); ++x)
+            {
+                const QRgb p = row[x];
+                const int l = qGray(p);
+                const bool accent = qGreen(p) > qRed(p) + 35 && qGreen(p) > qBlue(p) + 12;
+                QColor a, b;
+                double t;
+                if(accent)
+                {
+                    a = QColor("#7b5aa6"); b = QColor("#3d4a8f");
+                    t = l / 255.0;
+                }
+                else if(l < 85)
+                {
+                    a = QColor("#ffffff"); b = QColor("#c9c1d9");
+                    t = l / 85.0;
+                }
+                else
+                {
+                    a = QColor("#a59bb9"); b = QColor("#1c1e35");
+                    t = (l - 85) / 170.0;
+                }
+                row[x] = qRgba(qRound(a.red() + (b.red()-a.red())*t),
+                               qRound(a.green() + (b.green()-a.green())*t),
+                               qRound(a.blue() + (b.blue()-a.blue())*t), qAlpha(p));
+            }
+        }
+        if(!img.save(out.filePath(file.fileName())))
+            return {};
+    }
+    QFile playlist(out.filePath(QStringLiteral("pledit.txt")));
+    if(!playlist.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return {};
+    playlist.write("[Text]\nNormal=#1c1e35\nCurrent=#3d4a8f\nNormalBG=#f4f2f8\nSelectedBG=#ddd7e8\nFont=Sans Serif\n");
+    playlist.close();
+    QFile vis(out.filePath(QStringLiteral("viscolor.txt")));
+    if(!vis.open(QIODevice::WriteOnly | QIODevice::Truncate))
+        return {};
+    vis.write("244,242,248\n221,215,232\n");
+    for(int i=0; i<16; ++i)
+        vis.write(QByteArray::number(61+i*4)+","+QByteArray::number(74+i)+","+QByteArray::number(143+i)+"\n");
+    for(int i=0; i<5; ++i)
+        vis.write("123,90,166\n");
+    vis.write("61,74,143\n");
+    vis.close();
+    QFile marker(out.filePath(QStringLiteral(".mussel-v1")));
+    if(marker.open(QIODevice::WriteOnly))
+        marker.write("1");
+    return target;
+}
+
 Skin *Skin::m_instance = nullptr;
 
 Skin::Skin(QObject *parent) : QObject(parent)
 {
     m_instance = this;
     QSettings settings;
+    const QString musselPath = installMusselClassic();
     QString path = settings.value("Skinned/skin_path"_L1, SkinReader::defaultSkinPath()).toString();
+    if(!musselPath.isEmpty() && path == SkinReader::defaultSkinPath() &&
+       !settings.value(QStringLiteral("Skinned/mussel_classic_offered"), false).toBool())
+    {
+        path = musselPath;
+        settings.setValue(QStringLiteral("Skinned/mussel_classic_offered"), true);
+    }
     m_double_size = settings.value("Skinned/double_size"_L1, false).toBool();
     m_antialiasing = settings.value("Skinned/antialiasing"_L1, false).toBool();
     ACTION(SkinnedActionManager::WM_DOUBLE_SIZE)->setChecked(m_double_size);
