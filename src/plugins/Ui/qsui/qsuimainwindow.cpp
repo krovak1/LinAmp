@@ -41,6 +41,9 @@
 #include <qmmp/soundcore.h>
 #ifdef LINAMP_ENABLE_WASABI
 #include <qtWasabi/Host.h>
+#include <qmmpui/playlistmanager.h>
+#include <qmmpui/playlistmodel.h>
+#include <qmmpui/playlisttrack.h>
 #include <qtWasabi/Skin.h>
 #include <QDialog>
 #include <QFileDialog>
@@ -66,6 +69,32 @@ public:
     void prev() override { MediaPlayer::instance()->previous(); }
     void seekMs(qint64 ms) override { SoundCore::instance()->seek(ms); }
     void setVolume(int v) override { SoundCore::instance()->setVolume(qBound(0,v,100)); }
+    int playlistRowCount() const override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        return m ? m->trackCount() : 0;
+    }
+    QString playlistRowText(int row) const override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        if(!m || row < 0 || row >= m->trackCount()) return {};
+        auto *t = m->track(row);
+        return t ? t->formattedTitle(0) : QString();
+    }
+    int playlistCurrentRow() const override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        return m ? m->currentIndex() : -1;
+    }
+    void playlistSetCurrentRow(int row) override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        if(!m || row < 0 || row >= m->trackCount()) return;
+        m->clearSelection();
+        m->setSelected(m->track(row));
+    }
+    void playlistPlayRow(int row) override {
+        auto *m = PlayListManager::instance()->currentPlayList();
+        if(!m || row < 0 || row >= m->trackCount()) return;
+        MediaPlayer::instance()->stop();
+        if(m->setCurrent(row)) MediaPlayer::instance()->play();
+    }
     bool close() override { window->close(); return true; }
     bool minimize() override { window->showMinimized(); return true; }
 private:
