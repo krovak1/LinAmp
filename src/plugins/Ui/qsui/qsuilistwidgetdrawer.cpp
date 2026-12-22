@@ -152,17 +152,18 @@ void QSUiListWidgetDrawer::readSettings()
 
 void QSUiListWidgetDrawer::loadSystemColors()
 {
-    m_normal = QColor(QStringLiteral("#e8edf5"));
-    m_alternate_bg = QColor(QStringLiteral("#1b2432"));
-    m_current = QColor(QStringLiteral("#79dfcb"));
-    m_highlighted = QColor(QStringLiteral("#f0fffc"));
-    m_normal_bg = QColor(QStringLiteral("#171e2a"));
-    m_selected_bg = QColor(QStringLiteral("#28504f"));
-    m_splitter = QColor(QStringLiteral("#344155"));
+    const bool mussel = QSettings().value(QStringLiteral("Simple/linamp_theme")).toString() == QStringLiteral("mussel");
+    m_normal = QColor(mussel ? QStringLiteral("#1c1e35") : QStringLiteral("#e8edf5"));
+    m_alternate_bg = QColor(mussel ? QStringLiteral("#f4f1f9") : QStringLiteral("#1b2432"));
+    m_current = QColor(mussel ? QStringLiteral("#3d4a8f") : QStringLiteral("#79dfcb"));
+    m_highlighted = QColor(mussel ? QStringLiteral("#1c1e35") : QStringLiteral("#f0fffc"));
+    m_normal_bg = QColor(mussel ? QStringLiteral("#ffffff") : QStringLiteral("#171e2a"));
+    m_selected_bg = QColor(mussel ? QStringLiteral("#e8e3f2") : QStringLiteral("#28504f"));
+    m_splitter = QColor(mussel ? QStringLiteral("#ddd7e8") : QStringLiteral("#344155"));
     m_group_bg = m_normal_bg;
     m_group_alt_bg = m_alternate_bg,
-    m_group_text = QColor(QStringLiteral("#aab8ca"));
-    m_current_bg = QColor(QStringLiteral("#203b40"));
+    m_group_text = QColor(mussel ? QStringLiteral("#6a6782") : QStringLiteral("#aab8ca"));
+    m_current_bg = QColor(mussel ? QStringLiteral("#ece9f4") : QStringLiteral("#203b40"));
     m_current_alt_bg = m_current_bg;
 }
 
