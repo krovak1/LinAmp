@@ -176,6 +176,17 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     createActions();
     readSettings();
     restoreWindowTitle();
+    // Keep the native desktop palette while improving spacing and focus feedback.
+    setStyleSheet(styleSheet() + QStringLiteral(R"QSS(
+        QToolBar { spacing: 5px; padding: 5px; border: none; }
+        QToolBar QToolButton { padding: 6px; border-radius: 6px; }
+        QToolBar QToolButton:hover { background: palette(midlight); }
+        QToolBar QToolButton:checked { background: palette(highlight); color: palette(highlighted-text); }
+        QTabBar::tab { padding: 8px 14px; }
+        QDockWidget::title { padding: 7px; background: palette(alternate-base); }
+        QLineEdit { padding: 5px; border: 1px solid palette(mid); border-radius: 5px; }
+        QLineEdit:focus { border: 1px solid palette(highlight); }
+    )QSS"));
 }
 
 QSUiMainWindow::~QSUiMainWindow()
