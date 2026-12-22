@@ -38,6 +38,8 @@
 #include <QInputDialog>
 #include <QGridLayout>
 #include <QToolButton>
+#include <QPalette>
+#include <QApplication>
 #include <qmmp/soundcore.h>
 #ifdef LINAMP_ENABLE_WASABI
 #include <qtWasabi/Host.h>
@@ -352,7 +354,45 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     )QSS");
     QSettings themeSettings;
     const bool mussel = themeSettings.value(QStringLiteral("Simple/linamp_theme"), QStringLiteral("midnight")).toString() == QStringLiteral("mussel");
-    setStyleSheet(mussel ? musselStyle : midnightStyle);
+    QPalette themePalette;
+    const auto setRole = [&](QPalette::ColorRole role, const char *dark, const char *light) {
+        themePalette.setColor(role, QColor(mussel ? light : dark));
+    };
+    setRole(QPalette::Window, "#10141d", "#f4f2f8");
+    setRole(QPalette::WindowText, "#e8edf5", "#1c1e35");
+    setRole(QPalette::Base, "#171e2a", "#ffffff");
+    setRole(QPalette::AlternateBase, "#1b2432", "#f4f1f9");
+    setRole(QPalette::Text, "#e8edf5", "#1c1e35");
+    setRole(QPalette::Button, "#202b3a", "#ece9f4");
+    setRole(QPalette::ButtonText, "#e8edf5", "#1c1e35");
+    setRole(QPalette::Highlight, "#28504f", "#e8e3f2");
+    setRole(QPalette::HighlightedText, "#f0fffc", "#1c1e35");
+    setRole(QPalette::ToolTipBase, "#202b3a", "#ffffff");
+    setRole(QPalette::ToolTipText, "#e8edf5", "#1c1e35");
+    setRole(QPalette::PlaceholderText, "#aab8ca", "#6a6782");
+    setRole(QPalette::Link, "#79dfcb", "#3d4a8f");
+    setRole(QPalette::LinkVisited, "#c4b5fd", "#7b5aa6");
+    setRole(QPalette::BrightText, "#ffffff", "#1c1e35");
+    for(auto role : {QPalette::WindowText, QPalette::Text, QPalette::ButtonText})
+        themePalette.setColor(QPalette::Disabled, role, QColor(mussel ? "#77738a" : "#8998ac"));
+    QApplication::setPalette(themePalette);
+    setPalette(themePalette);
+    const QString darkControls = QStringLiteral(R"QSS(
+        QLabel, QCheckBox, QRadioButton, QGroupBox { color: #e8edf5; }
+        QDialog, QMessageBox { background: #10141d; color: #e8edf5; }
+        QComboBox, QSpinBox, QDoubleSpinBox, QTextEdit, QPlainTextEdit {
+            background: #171e2a; color: #e8edf5; border: 1px solid #435369;
+            border-radius: 5px; padding: 4px; selection-background-color: #28504f;
+            selection-color: #f0fffc;
+        }
+        QComboBox QAbstractItemView { background: #171e2a; color: #e8edf5; selection-background-color: #28504f; selection-color: #f0fffc; }
+        QToolTip { background: #202b3a; color: #e8edf5; border: 1px solid #435369; }
+        QGroupBox { border: 1px solid #435369; border-radius: 6px; margin-top: 12px; }
+        QGroupBox::title { subcontrol-origin: margin; left: 8px; padding: 0 4px; }
+        QLabel:disabled, QCheckBox:disabled, QRadioButton:disabled { color: #8998ac; }
+        QMenu::item:disabled { color: #8998ac; }
+    )QSS");
+    setStyleSheet(mussel ? musselStyle : midnightStyle + darkControls);
 #ifdef LINAMP_ENABLE_WASABI
     auto *modernAction = m_ui->menuTools->addAction(tr("Open modern Winamp skin (.wal)"));
     connect(modernAction, &QAction::triggered, this, [this] {
