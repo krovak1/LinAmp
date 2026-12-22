@@ -136,6 +136,7 @@ void Library::startDirectoryScanning()
 
     MetaDataManager::instance()->prepareForAnotherThread();
     m_filters = MetaDataManager::instance()->nameFilters();
+    m_stopped = false;
     start(QThread::IdlePriority);
     if(!m_libraryWidget->isNull())
         m_libraryWidget->data()->setBusyMode(true);
@@ -259,7 +260,6 @@ QByteArray Library::serializeAudioInfo(const QMap<Qmmp::TrackProperty, QString> 
 
 bool Library::scanDirectories(const QStringList &paths)
 {
-    m_stopped = false;
 
     {
         QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, CONNECTION_NAME);
@@ -458,7 +458,7 @@ void Library::updateIgnoredFiles(const QStringList &paths)
     for(const QString &path : std::as_const(paths))
     {
         QSqlQuery query(db);
-        query.prepare(u"INSERT OR REPLACE INTO ignored_files VALUES((SELECT ID FROM track_library WHERE FilePath = :filepath), :filepath)"_s);
+        query.prepare(u"INSERT OR IGNORE INTO ignored_files(FilePath) VALUES(:filepath)"_s);
         query.bindValue(u":filepath"_s, path);
         if(!query.exec())
         {

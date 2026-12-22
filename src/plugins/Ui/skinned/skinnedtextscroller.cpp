@@ -39,7 +39,7 @@
 #define TITLE_FORMAT u"%p%if(%p&%t, - ,)%t%if(%p,,%if(%t,,%f))%if(%l, - %l,)"_s
 
 SkinnedTextScroller::SkinnedTextScroller (QWidget *parent) : QWidget (parent),
-    m_defautText(QStringLiteral("LinAmp %1").arg(QStringLiteral("0.9.1")))
+    m_defautText(QStringLiteral("LinAmp %1").arg(QStringLiteral(LINAMP_VERSION_STRING)))
 {
     m_formater.setPattern(TITLE_FORMAT);
     m_core = SoundCore::instance();

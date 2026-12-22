@@ -69,7 +69,7 @@ QString AboutDialog::loadAbout()
     text.append(u"<h3>"_s + tr("LinAmp — Audio Player") + u"</h3>"_s);
     text.append(u"<p>"_s + getStringFromResource(u":description"_s) + u"</p>"_s);
 
-    text.append(u"<p><b>"_s + tr("Version: %1").arg(QStringLiteral("0.9.1")) + u"</b><br>"_s);
+    text.append(u"<p><b>"_s + tr("Version: %1").arg(QStringLiteral(LINAMP_VERSION_STRING)) + u"</b><br>"_s);
     text.append(tr("Qt version: %1 (compiled with %2)").arg(QString::fromLatin1(qVersion()), QLatin1StringView(QT_VERSION_STR)) + u"<br>"_s);
     text.append(tr("Qt platform: %1").arg(QGuiApplication::platformName()) + u"<br>"_s);
     text.append(tr("System: %1").arg(QSysInfo::prettyProductName()) + u"<br>"_s);

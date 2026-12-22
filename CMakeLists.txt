@@ -1,5 +1,6 @@
 cmake_minimum_required(VERSION 3.18.0 FATAL_ERROR)
-project(LinAmp VERSION 0.9.1)
+project(LinAmp VERSION 1.0.0)
+add_compile_definitions(LINAMP_VERSION_STRING="${LinAmp_VERSION}")
 
 #freebsd support
 if(${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
@@ -292,7 +293,7 @@ install(FILES COPYING COPYING.CC-by-sa_V4 AUTHORS DESTINATION ${CMAKE_INSTALL_DA
 set(CPACK_PACKAGE_NAME "linamp")
 set(CPACK_PACKAGE_VENDOR "Marek Chromy")
 set(CPACK_PACKAGE_CONTACT "https://github.com/krovak1/LinAmp/issues")
-set(CPACK_PACKAGE_VERSION "0.9.1")
+set(CPACK_PACKAGE_VERSION "${LinAmp_VERSION}")
 set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "LinAmp classic audio player")
 set(CPACK_RESOURCE_FILE_LICENSE "${CMAKE_CURRENT_SOURCE_DIR}/COPYING")
 set(CPACK_DEBIAN_PACKAGE_MAINTAINER "LinAmp project")
@@ -304,4 +305,6 @@ set(CPACK_NSIS_DISPLAY_NAME "LinAmp")
 set(CPACK_NSIS_PACKAGE_NAME "LinAmp")
 set(CPACK_NSIS_EXECUTABLES_DIRECTORY "bin")
 set(CPACK_PACKAGE_EXECUTABLES "linamp;LinAmp")
+install(FILES src/plugins/Ui/skinned/glare/readme.txt DESTINATION ${CMAKE_INSTALL_DATADIR}/licenses/linamp RENAME Graphite.txt)
+set(CPACK_RPM_PACKAGE_REQUIRES "qt6-qtbase-gui")
 include(CPack)

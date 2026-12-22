@@ -62,7 +62,7 @@ int main(int argc, char *argv[])
 
 #ifdef Q_OS_UNIX
     //using XWayland for skinned user interface
-    if(qEnvironmentVariable("XDG_SESSION_TYPE") == QLatin1String("wayland") && !qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
+    if(qEnvironmentVariable("XDG_SESSION_TYPE") == QLatin1String("wayland") && !qEnvironmentVariableIsEmpty("DISPLAY") && !qEnvironmentVariableIsSet("QT_QPA_PLATFORM"))
     {
         QSettings settings(QStringLiteral("linamp"), QStringLiteral("linamp"));
         if(settings.value(QStringLiteral("Ui/current_plugin"), QStringLiteral("skinned")).toString() == QLatin1String("skinned"))
@@ -72,6 +72,7 @@ int main(int argc, char *argv[])
 #endif
 
     QApplication a(argc, argv);
+    a.setApplicationVersion(QStringLiteral(LINAMP_VERSION_STRING));
     a.setApplicationName(u"linamp"_s);
     a.setApplicationDisplayName(u"LinAmp"_s);
     a.setOrganizationName(u"linamp"_s);

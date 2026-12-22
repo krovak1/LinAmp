@@ -40,7 +40,7 @@ QString AboutQSUIDialog::loadAbout()
 {
     QString text = u"<head><META content=\"text/html; charset=UTF-8\"></head>"_s;
     text.append(u"<h3>"_s + tr("LinAmp Simple User Interface (QSUI)") + u"</h3>"_s);
-    text.append(tr("LinAmp version: <b>%1</b>").arg(QStringLiteral("0.9.1")));
+    text.append(tr("LinAmp version: <b>%1</b>").arg(QStringLiteral(LINAMP_VERSION_STRING)));
     text.append(u"<p>"_s + tr("Simple user interface based on standard widgets set.") + u"</p>"_s);
     text.append(u"<b>"_s + tr("Developers:") + u"</b>"_s);
     text.append(u"<p>"_s + tr("Ilya Kotov <forkotov02@ya.ru>") + u"</p>"_s);

@@ -534,7 +534,7 @@ void QMMPStarter::printVersion()
     tmp_stream.copyfmt(cout);
     streambuf* old_stream = cout.rdbuf(tmp_stream.rdbuf());
 #endif
-    cout << qPrintable(tr("LinAmp version: %1").arg(QStringLiteral("0.9.1"))) << endl;
+    cout << qPrintable(tr("LinAmp version: %1").arg(QStringLiteral(LINAMP_VERSION_STRING))) << endl;
     cout << qPrintable(tr("Compiled with Qt version: %1").arg(QLatin1StringView(QT_VERSION_STR))) << endl;
     cout << qPrintable(tr("Using Qt version: %1").arg(QString::fromLatin1(qVersion()))) << endl;
 #ifdef QMMP_NO_CLI

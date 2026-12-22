@@ -1,8 +1,28 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd "$(dirname "$0")/.."
-case "${1:-}" in DEB|RPM) format=$1;; *) echo 'Usage: package-linux.sh DEB|RPM'; exit 2;; esac
-cmake -S . -B "build-$format" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DUSE_LIBRARY=ON -DUSE_SCROBBLER=ON
-cmake --build "build-$format" --parallel "$(nproc)"
+case "${1:-}" in
+  DEB) arch=amd64; lib=lib;;
+  RPM) arch=x86_64; lib=lib64;;
+  *) exit 2;;
+esac
+format=$1
+version=$(cat VERSION)
+build=build-$format
+cmake -S . -B "$build" -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_INCLUDEDIR=include/linamp -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR="$lib" -DUSE_LIBRARY=ON -DUSE_SCROBBLER=ON
+cmake --build "$build" --parallel "$(nproc)"
 mkdir -p dist
-cpack --config "build-$format/CPackConfig.cmake" -G "$format" -B "$PWD/dist"
+cpack --config "$build/CPackConfig.cmake" -G "$format" -B "$PWD/dist" -D "CPACK_PACKAGE_FILE_NAME=LinAmp-$version-$arch" -D CPACK_PACKAGING_INSTALL_PREFIX=/usr -D CPACK_RPM_RELOCATION_PATHS= -D CPACK_RPM_PACKAGE_RELOCATABLE=OFF
+pkg="dist/LinAmp-$version-$arch.${format,,}"
+test -s "$pkg"
+if [[ $format == DEB ]]; then
+  dpkg-deb -x "$pkg" check-root
+  root="$PWD/check-root/usr"
+else
+  rpm -K "$pkg"
+  mkdir -p check-root
+  rpm2cpio "$pkg" | (cd check-root && cpio -idm)
+  root="$PWD/check-root/usr"
+fi
+for plugin in library scrobbler; do test -s "$root/$lib"/linamp-*/General/lib"$plugin".so; done
+LD_LIBRARY_PATH="$root/$lib" QT_QPA_PLATFORM=offscreen "$root/bin/linamp" --version | grep -F "$version"

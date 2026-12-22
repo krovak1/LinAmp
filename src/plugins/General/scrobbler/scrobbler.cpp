@@ -80,7 +80,7 @@ void ScrobblerResponse::parse(QIODevice *device)
 
 Scrobbler::Scrobbler(const QString &scrobblerUrl, const QString &name, QObject *parent)
     : QObject(parent),
-      m_ua(QStringLiteral("LinAmp/%1").arg(Qmmp::strVersion().toLower()).toLatin1()),
+      m_ua(QStringLiteral("LinAmp/" LINAMP_VERSION_STRING).toLatin1()),
       m_http(new QNetworkAccessManager(this)),
       m_core(SoundCore::instance()),
       m_time(new QElapsedTimer()),
@@ -127,7 +127,7 @@ void Scrobbler::setState(Qmmp::State state)
         qCDebug(plugin, "[%s]: resuming from %d seconds played", qPrintable(m_name), int(m_elapsed / 1000));
         m_time->restart();
     }
-    else if(state == Qmmp::Paused)
+    else if(state == Qmmp::Paused && m_time->isValid())
     {
         m_elapsed += m_time->elapsed();
         qCDebug(plugin, "[%s]: pausing after %d seconds played", qPrintable(m_name), int(m_elapsed / 1000));
@@ -215,15 +215,10 @@ void Scrobbler::processResponse(QNetworkReply *reply)
                 m_submitedSongs--;
                 m_cachedSongs.removeFirst ();
             }
-            if (!m_cachedSongs.isEmpty()) //submit remaining songs
-            {
+            // Persist each acknowledged batch without restarting the current listen.
+            m_cache->save(m_cachedSongs);
+            if(!m_cachedSongs.isEmpty())
                 submit();
-            }
-            else
-            {
-                m_cache->save(m_cachedSongs); // update the cache file to reflect the empty cache
-                updateMetaData();
-            }
         }
         else if(error_code == "9"_L1) //invalid session key
         {
@@ -383,7 +378,7 @@ void Scrobbler::sendNotification(const SongInfo &info)
 
 ScrobblerAuth::ScrobblerAuth(const QString &scrobblerUrl, const QString &authUrl,
                              const QString &name, QObject *parent) : QObject(parent),
-    m_ua(QStringLiteral("LinAmp/%1").arg(Qmmp::strVersion().toLower()).toLatin1()),
+    m_ua(QStringLiteral("LinAmp/" LINAMP_VERSION_STRING).toLatin1()),
     m_http(new QNetworkAccessManager(this)),
     m_scrobblerUrl(scrobblerUrl),
     m_authUrl(authUrl),
