@@ -187,16 +187,38 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     createActions();
     readSettings();
     restoreWindowTitle();
-    // Keep the native desktop palette while improving spacing and focus feedback.
-    setStyleSheet(styleSheet() + QStringLiteral(R"QSS(
-        QToolBar { spacing: 5px; padding: 5px; border: none; }
-        QToolBar QToolButton { padding: 6px; border-radius: 6px; }
-        QToolBar QToolButton:hover { background: palette(midlight); }
-        QToolBar QToolButton:checked { background: palette(highlight); color: palette(highlighted-text); }
-        QTabBar::tab { padding: 8px 14px; }
-        QDockWidget::title { padding: 7px; background: palette(alternate-base); }
-        QLineEdit { padding: 5px; border: 1px solid palette(mid); border-radius: 5px; }
-        QLineEdit:focus { border: 1px solid palette(highlight); }
+    // Midnight: a consistent, application-local visual identity.
+    setStyleSheet(QStringLiteral(R"QSS(
+        QMainWindow, QWidget#linampWorkspace { background: #10141d; color: #e8edf5; }
+        QMenuBar, QStatusBar, QToolBar { background: #151b26; color: #cbd5e1; border: none; padding: 5px; spacing: 5px; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #263b46; color: #f0fffc; }
+        QMenu { background: #1b2432; color: #e8edf5; border: 1px solid #344155; padding: 5px; }
+        QToolButton, QPushButton { background: #202b3a; color: #e8edf5; border: 1px solid #344155; border-radius: 8px; padding: 7px 10px; }
+        QToolButton:hover, QPushButton:hover { background: #304357; border-color: #54d6bd; }
+        QToolButton:checked, QPushButton:checked { background: #244b4b; color: #a7f3e4; border-color: #54d6bd; }
+        QToolButton:disabled, QPushButton:disabled { color: #77869a; }
+        QToolButton#linampPlay { background: #54d6bd; color: #102821; border: none; border-radius: 22px; min-width: 44px; min-height: 44px; padding: 0px; }
+        QToolButton#linampPlay:hover { background: #8cebd7; }
+        QWidget#linampNowPlaying { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #263b4b,stop:1 #18212e); border: 1px solid #34485a; border-radius: 16px; }
+        QLabel#linampHeading { color: #79dfcb; font-weight: 600; }
+        QLabel#linampTitle { color: #f5f7fb; }
+        QWidget#linampTransport { background: #1a2331; border: 1px solid #303d50; border-radius: 14px; }
+        QWidget#linampTransport QLabel { color: #cbd5e1; }
+        QTabWidget::pane { border: 1px solid #303d50; border-radius: 8px; background: #171e2a; }
+        QTabBar::tab { background: #192230; color: #aab8ca; padding: 10px 18px; border-top-left-radius: 7px; border-top-right-radius: 7px; }
+        QTabBar::tab:selected { background: #263b46; color: #a7f3e4; border-bottom: 2px solid #54d6bd; }
+        QDockWidget { color: #cbd5e1; }
+        QDockWidget::title { background: #1b2432; padding: 9px; color: #cbd5e1; }
+        QTreeView, QListView, QTableView { background: #171e2a; alternate-background-color: #1b2432; color: #e8edf5; selection-background-color: #28504f; selection-color: #f0fffc; border: 1px solid #303d50; border-radius: 7px; }
+        QHeaderView::section { background: #202b3a; color: #aab8ca; border: none; padding: 7px; }
+        QLineEdit { background: #101722; color: #e8edf5; padding: 7px; border: 1px solid #344155; border-radius: 7px; }
+        QLineEdit:focus { border-color: #54d6bd; }
+        QSlider::groove:horizontal { height: 5px; background: #344155; border-radius: 2px; }
+        QSlider::sub-page:horizontal { background: #54d6bd; border-radius: 2px; }
+        QSlider::handle:horizontal { background: #b6f6e8; width: 13px; margin: -4px 0; border-radius: 6px; }
+        QScrollBar:vertical { background: #151b26; width: 10px; margin: 0; }
+        QScrollBar::handle:vertical { background: #435369; border-radius: 5px; min-height: 25px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
     )QSS"));
 }
 
@@ -464,17 +486,18 @@ void QSUiMainWindow::createWidgets()
     m_listWidget = m_tabWidget->listWidget();
     m_listWidget->setMenu(m_pl_menu);
     auto *workspace = new QWidget(this);
+    workspace->setObjectName(QStringLiteral("linampWorkspace"));
     auto *layout = new QVBoxLayout(workspace);
     layout->setContentsMargins(10, 10, 10, 10);
     layout->setSpacing(10);
     auto *header = new QWidget(workspace);
     header->setObjectName(QStringLiteral("linampNowPlaying"));
-    header->setStyleSheet(QStringLiteral("#linampNowPlaying { background: palette(alternate-base); border-radius: 10px; }"));
+
     auto *headerRow = new QHBoxLayout(header);
     headerRow->setContentsMargins(12, 12, 16, 12);
     headerRow->setSpacing(16);
     auto *artwork = new QSUiCoverWidget(header);
-    artwork->setFixedSize(104, 104);
+    artwork->setFixedSize(132, 132);
     artwork->setAccessibleName(tr("Current album cover"));
     headerRow->addWidget(artwork);
     auto *headerLayout = new QVBoxLayout;
@@ -490,7 +513,9 @@ void QSUiMainWindow::createWidgets()
             artwork->setCover(MetaDataManager::instance()->getCover(m_core->path()));
     });
     auto *heading = new QLabel(tr("Now playing"), header);
+    heading->setObjectName(QStringLiteral("linampHeading"));
     auto *trackTitle = new QLabel(tr("No track playing"), header);
+    trackTitle->setObjectName(QStringLiteral("linampTitle"));
     trackTitle->setTextFormat(Qt::PlainText);
     trackTitle->setWordWrap(true);
     trackTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
@@ -515,6 +540,7 @@ void QSUiMainWindow::createWidgets()
     layout->addWidget(navigation);
     layout->addWidget(m_tabWidget, 1);
     auto *transport = new QWidget(workspace);
+    transport->setObjectName(QStringLiteral("linampTransport"));
     auto *transportLayout = new QHBoxLayout(transport);
     transportLayout->setContentsMargins(8, 6, 8, 6);
     auto *elapsed = new QLabel(QStringLiteral("0:00"), transport);
@@ -531,7 +557,11 @@ void QSUiMainWindow::createWidgets()
     {
         auto *button = new QToolButton(transport);
         button->setDefaultAction(ACTION(actionId));
-        button->setToolButtonStyle(Qt::ToolButtonTextBesideIcon);
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setIconSize(QSize(24, 24));
+        button->setMinimumSize(40, 40);
+        if(actionId == QSUiActionManager::PLAY_PAUSE)
+            button->setObjectName(QStringLiteral("linampPlay"));
         transportLayout->addWidget(button);
     }
     transportLayout->addWidget(elapsed);
