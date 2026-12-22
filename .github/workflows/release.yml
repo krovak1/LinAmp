@@ -1,8 +1,9 @@
 name: LinAmp installers and release
 on:
   push:
+    branches: [main, developer-1.1]
+  pull_request:
     branches: [main]
-    paths: ['VERSION', '.github/workflows/release.yml', 'tools/package-*.sh', 'tools/linamp.nsi']
   workflow_dispatch:
 permissions:
   contents: read
