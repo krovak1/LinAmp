@@ -26,6 +26,7 @@
 #include <QAction>
 #include <QApplication>
 #include <QFileInfo>
+#include <QDir>
 #include <QDateTime>
 #include <QJsonDocument>
 #include <QJsonObject>
@@ -264,7 +265,13 @@ bool Library::scanDirectories(const QStringList &paths)
     {
         QSqlDatabase db = QSqlDatabase::addDatabase(u"QSQLITE"_s, CONNECTION_NAME);
         db.setDatabaseName(Qmmp::configDir() + u"/library.sqlite"_s);
-        db.open();
+        if(!db.open())
+        {
+            qCWarning(plugin, "unable to open library database: %s", qPrintable(db.lastError().text()));
+            db = QSqlDatabase();
+            QSqlDatabase::removeDatabase(CONNECTION_NAME);
+            return false;
+        }
 
         readIgnoredFiles();
 
@@ -329,7 +336,7 @@ void Library::addDirectory(const QString &s)
     updateIgnoredFiles(ignoredPaths);
 
     //filter directories
-    dir.setFilter(QDir::Dirs | QDir::NoDotAndDotDot);
+    dir.setFilter(QDir::Dirs | QDir::NoDotAndDotDot | QDir::NoSymLinks);
     dir.setSorting(QDir::Name);
     l.clear();
     l = dir.entryInfoList();
@@ -367,7 +374,13 @@ void Library::removeMissingFiles(const QStringList &paths)
         previousPath = path;
 
         if(!QFile::exists(path) || //remove missing or disabled file paths
-                !std::any_of(paths.cbegin(), paths.cend(), [path](const QString &p){ return path.startsWith(p); } ) ||
+                !std::any_of(paths.cbegin(), paths.cend(), [path](const QString &p){
+                    const QString root = QDir(p).absolutePath();
+                    const QString file = QFileInfo(path).absoluteFilePath();
+                    const QString relative = QDir(root).relativeFilePath(file);
+                    return !QDir::isAbsolutePath(relative) && relative != QStringLiteral("..") &&
+                           !relative.startsWith(QStringLiteral("../"));
+                } ) ||
                 (!url.contains(u"://"_s) && m_ignoredFiles.contains(url))) //remove ignored files
         {
             qCDebug(plugin, "removing '%s' from library", qPrintable(path));
@@ -393,7 +406,13 @@ void Library::removeMissingFiles(const QStringList &paths)
         QString path = query.value(0).toString();
 
         if(!QFile::exists(path) || //remove missing or disabled file paths
-                !std::any_of(paths.cbegin(), paths.cend(), [path](const QString &p){ return path.startsWith(p); } ))
+                !std::any_of(paths.cbegin(), paths.cend(), [path](const QString &p){
+                    const QString root = QDir(p).absolutePath();
+                    const QString file = QFileInfo(path).absoluteFilePath();
+                    const QString relative = QDir(root).relativeFilePath(file);
+                    return !QDir::isAbsolutePath(relative) && relative != QStringLiteral("..") &&
+                           !relative.startsWith(QStringLiteral("../"));
+                } ))
         {
             qCDebug(plugin, "removing '%s' from ignored files", qPrintable(path));
             QSqlQuery rmQuery(db);

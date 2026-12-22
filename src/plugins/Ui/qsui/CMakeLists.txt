@@ -48,5 +48,6 @@ set(libqsui_SRCS
 set(CMAKE_AUTOUIC_SEARCH_PATHS ${CMAKE_AUTOUIC_SEARCH_PATHS} ${CMAKE_CURRENT_SOURCE_DIR}/forms)
 
 add_library(qsui MODULE ${libqsui_SRCS})
-target_link_libraries(qsui PRIVATE Qt6::Widgets libqmmpui libqmmp)
+target_link_libraries(qsui PRIVATE Qt6::Widgets Qt6::Network libqmmpui libqmmp)
+target_compile_definitions(qsui PRIVATE LINAMP_RELEASE_VERSION="${CMAKE_PROJECT_VERSION}")
 install(TARGETS qsui DESTINATION ${PLUGIN_DIR}/Ui)

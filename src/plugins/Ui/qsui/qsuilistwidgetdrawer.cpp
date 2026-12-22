@@ -143,7 +143,7 @@ void QSUiListWidgetDrawer::readSettings()
     if(settings.value(u"pl_reduce_row_spacing"_s, false).toBool())
         m_row_height = m_metrics[MAIN_FONT_NORMAL]->lineSpacing() + 1;
     else
-        m_row_height = getRowHeightFromStyle();
+        m_row_height = qMax(getRowHeightFromStyle(), m_metrics[MAIN_FONT_NORMAL]->lineSpacing() + 12);
 
     m_text_offset = m_metrics[MAIN_FONT_NORMAL]->overlinePos() + qMax(0, (m_row_height - m_metrics[MAIN_FONT_NORMAL]->lineSpacing()) / 2) - 1;
 
@@ -152,18 +152,19 @@ void QSUiListWidgetDrawer::readSettings()
 
 void QSUiListWidgetDrawer::loadSystemColors()
 {
-    m_normal = qApp->palette("QListView").color(QPalette::Text);
-    m_alternate_bg = qApp->palette("QListView").color(QPalette::AlternateBase);
-    m_current = qApp->palette("QListView").color(QPalette::Text);
-    m_highlighted = qApp->palette("QListView").color(QPalette::HighlightedText);
-    m_normal_bg = qApp->palette("QListView").color(QPalette::Base);
-    m_selected_bg = qApp->palette("QListView").color(QPalette::Highlight);
-    m_splitter = m_normal;
+    const bool mussel = QSettings().value(QStringLiteral("Simple/linamp_theme")).toString() == QStringLiteral("mussel");
+    m_normal = QColor(mussel ? QStringLiteral("#1c1e35") : QStringLiteral("#e8edf5"));
+    m_alternate_bg = QColor(mussel ? QStringLiteral("#f4f1f9") : QStringLiteral("#1b2432"));
+    m_current = QColor(mussel ? QStringLiteral("#3d4a8f") : QStringLiteral("#79dfcb"));
+    m_highlighted = QColor(mussel ? QStringLiteral("#1c1e35") : QStringLiteral("#f0fffc"));
+    m_normal_bg = QColor(mussel ? QStringLiteral("#ffffff") : QStringLiteral("#171e2a"));
+    m_selected_bg = QColor(mussel ? QStringLiteral("#e8e3f2") : QStringLiteral("#28504f"));
+    m_splitter = QColor(mussel ? QStringLiteral("#ddd7e8") : QStringLiteral("#344155"));
     m_group_bg = m_normal_bg;
     m_group_alt_bg = m_alternate_bg,
-    m_group_text = m_normal;
-    m_current_bg = m_normal_bg;
-    m_current_alt_bg = m_alternate_bg;
+    m_group_text = QColor(mussel ? QStringLiteral("#6a6782") : QStringLiteral("#aab8ca"));
+    m_current_bg = QColor(mussel ? QStringLiteral("#ece9f4") : QStringLiteral("#203b40"));
+    m_current_alt_bg = m_current_bg;
 }
 
 int QSUiListWidgetDrawer::rowHeight() const

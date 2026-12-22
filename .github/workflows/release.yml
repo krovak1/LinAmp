@@ -1,8 +1,9 @@
 name: LinAmp installers and release
 on:
   push:
+    branches: [main, developer-1.1]
+  pull_request:
     branches: [main]
-    paths: ['VERSION', '.github/workflows/release.yml', 'tools/package-*.sh', 'tools/linamp.nsi']
   workflow_dispatch:
 permissions:
   contents: read
@@ -90,4 +91,8 @@ jobs:
           cd packages
           files=("LinAmp-$version-amd64.deb" "LinAmp-$version-x86_64.rpm" "LinAmp-$version-x64-Setup.exe")
           sha256sum "${files[@]}" > SHA256SUMS
-          gh release create "$tag" --target "$GITHUB_SHA" --title "LinAmp $version" --notes-file ../RELEASE.md "${files[@]}" SHA256SUMS
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "Release $tag already exists; skipping publication."
+          else
+            gh release create "$tag" --target "$GITHUB_SHA" --title "LinAmp $version" --notes-file ../RELEASE.md "${files[@]}" SHA256SUMS
+          fi

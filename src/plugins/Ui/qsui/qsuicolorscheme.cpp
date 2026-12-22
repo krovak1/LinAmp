@@ -34,11 +34,11 @@ QSUiColorScheme::QSUiColorScheme()
     QString groupText = qApp->palette("QListView").color(QPalette::Text).name();
 
     m_descriptors = {
-        { VIS_COLOR_1,                 { u"vis_color1"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
-        { VIS_COLOR_2,                 { u"vis_color2"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
-        { VIS_COLOR_3,                 { u"vis_color3"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
+        { VIS_COLOR_1,                 { u"vis_color1"_s, u"#54D6BD"_s, u"#54D6BD"_s }},
+        { VIS_COLOR_2,                 { u"vis_color2"_s, u"#2EA7A0"_s, u"#2EA7A0"_s }},
+        { VIS_COLOR_3,                 { u"vis_color3"_s, u"#B6F6E8"_s, u"#B6F6E8"_s }},
         { VIS_PEAKS,                   { u"vis_peak_color"_s, u"#DDDDDD"_s, u"#DCDCDC"_s }},
-        { VIS_BACKGROUND,              { u"vis_bg_color"_s, u"Black"_s, u"Black"_s }},
+        { VIS_BACKGROUND,              { u"vis_bg_color"_s, u"#171E2A"_s, u"#171E2A"_s }},
         { PL_BACKGROUND_1,             { u"pl_bg1_color"_s, normalBg, u"#3D3D3D"_s }},
         { PL_BACKGROUND_2,             { u"pl_bg2_color"_s, alternate, u"#5C5B5A"_s }},
         { PL_HIGHLIGHTED_BACKGROUND,   { u"pl_highlight_color"_s, selectedBg, u"#12608a"_s }},
@@ -49,9 +49,9 @@ QSUiColorScheme::QSUiColorScheme()
         { PL_GROUP_BACKGROUND,         { u"pl_group_bg"_s, normalBg, u"#3D3D3D"_s }},
         { PL_CURRENT_TRACK_TEXT,       { u"pl_current_text_color"_s, current, u"#FFFFFF"_s }},
         { PL_CURRENT_TRACK_BACKGROUND, { u"pl_current_bg_color"_s, normalBg, u"#3D3D3D"_s }},
-        { WFSB_BACKGROUND,             { u"wfsb_bg_color"_s, u"Black"_s, u"Black"_s }},
-        { WFSB_PROGRESSBAR,            { u"wfsb_progressbar_color"_s, u"#9633CA10"_s, u"#9633CA10"_s }},
-        { WFSB_WAVEFORM,               { u"wfsb_waveform_color"_s, u"#BECBFF"_s, u"#9E9E9E"_s }},
+        { WFSB_BACKGROUND,             { u"wfsb_bg_color"_s, u"#171E2A"_s, u"#171E2A"_s }},
+        { WFSB_PROGRESSBAR,            { u"wfsb_progressbar_color"_s, u"#9654D6BD"_s, u"#9654D6BD"_s }},
+        { WFSB_WAVEFORM,               { u"wfsb_waveform_color"_s, u"#54D6BD"_s, u"#54D6BD"_s }},
         { WFSB_RMS,                    { u"wfsb_rms_color"_s, u"#DDDDDD"_s, u"#DDDDDD"_s }}
     };
 
@@ -89,10 +89,24 @@ void QSUiColorScheme::loadDefaults(bool darkMode)
 void QSUiColorScheme::load(const QSettings *settings, bool darkMode)
 {
     QString suffix = darkMode ? u"_dark"_s : QString();
+    const bool mussel = settings->value(QStringLiteral("linamp_theme")).toString() == QStringLiteral("mussel");
 
     for(auto it = m_descriptors.cbegin(); it != m_descriptors.cend(); ++it)
     {
         QString defaultColor = darkMode ? it.value().defaultDarkColor : it.value().defaultLightColor;
+        if(mussel)
+        {
+            switch(it.key())
+            {
+            case VIS_COLOR_1: case WFSB_WAVEFORM: defaultColor = QStringLiteral("#3d4a8f"); break;
+            case VIS_COLOR_2: defaultColor = QStringLiteral("#6d8fd0"); break;
+            case VIS_COLOR_3: defaultColor = QStringLiteral("#7b5aa6"); break;
+            case VIS_BACKGROUND: case WFSB_BACKGROUND: defaultColor = QStringLiteral("#f4f2f8"); break;
+            case VIS_PEAKS: case WFSB_RMS: defaultColor = QStringLiteral("#6a6782"); break;
+            case WFSB_PROGRESSBAR: defaultColor = QStringLiteral("#963d4a8f"); break;
+            default: break;
+            }
+        }
 #if QT_VERSION >= QT_VERSION_CHECK(6, 4, 0)
         m_colors.insert(it.key(), QColor::fromString(settings->value(it.value().name + suffix, defaultColor).toString()));
 #else

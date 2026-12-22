@@ -18,7 +18,18 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.         *
  ***************************************************************************/
 #include <QPushButton>
+#include <QNetworkAccessManager>
+#include <QNetworkRequest>
+#include <QNetworkReply>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QVersionNumber>
+#include <QDesktopServices>
+#include <QUrl>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QSizePolicy>
+#include <QSlider>
 #include <QLabel>
 #include <QTreeView>
 #include <QMessageBox>
@@ -176,6 +187,88 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     createActions();
     readSettings();
     restoreWindowTitle();
+    const QString midnightStyle = QStringLiteral(R"QSS(
+        QMainWindow, QWidget#linampWorkspace { background: #10141d; color: #e8edf5; }
+        QMenuBar, QStatusBar, QToolBar { background: #151b26; color: #cbd5e1; border: none; padding: 5px; spacing: 5px; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #263b46; color: #f0fffc; }
+        QMenu { background: #1b2432; color: #e8edf5; border: 1px solid #344155; padding: 5px; }
+        QToolButton, QPushButton { background: #202b3a; color: #e8edf5; border: 1px solid #344155; border-radius: 8px; padding: 7px 10px; }
+        QToolButton:hover, QPushButton:hover { background: #304357; border-color: #54d6bd; }
+        QToolButton:checked, QPushButton:checked { background: #244b4b; color: #a7f3e4; border-color: #54d6bd; }
+        QToolButton:disabled, QPushButton:disabled { color: #77869a; }
+        QToolButton#linampPlay { background: #54d6bd; color: #102821; border: none; border-radius: 22px; min-width: 44px; min-height: 44px; padding: 0px; }
+        QToolButton#linampPlay:hover { background: #8cebd7; }
+        QWidget#linampNowPlaying { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #263b4b,stop:1 #18212e); border: 1px solid #34485a; border-radius: 16px; }
+        QLabel#linampHeading { color: #79dfcb; font-weight: 600; }
+        QLabel#linampTitle { color: #f5f7fb; }
+        QWidget#linampTransport { background: #1a2331; border: 1px solid #303d50; border-radius: 14px; }
+        QWidget#linampTransport QLabel { color: #cbd5e1; }
+        QTabWidget::pane { border: 1px solid #303d50; border-radius: 8px; background: #171e2a; }
+        QTabBar::tab { background: #192230; color: #aab8ca; padding: 10px 18px; border-top-left-radius: 7px; border-top-right-radius: 7px; }
+        QTabBar::tab:selected { background: #263b46; color: #a7f3e4; border-bottom: 2px solid #54d6bd; }
+        QDockWidget { color: #cbd5e1; }
+        QDockWidget::title { background: #1b2432; padding: 9px; color: #cbd5e1; }
+        QTreeView, QListView, QTableView { background: #171e2a; alternate-background-color: #1b2432; color: #e8edf5; selection-background-color: #28504f; selection-color: #f0fffc; border: 1px solid #303d50; border-radius: 7px; }
+        QHeaderView::section { background: #202b3a; color: #aab8ca; border: none; padding: 7px; }
+        QLineEdit { background: #101722; color: #e8edf5; padding: 7px; border: 1px solid #344155; border-radius: 7px; }
+        QLineEdit:focus { border-color: #54d6bd; }
+        QSlider::groove:horizontal { height: 5px; background: #344155; border-radius: 2px; }
+        QSlider::sub-page:horizontal { background: #54d6bd; border-radius: 2px; }
+        QSlider::handle:horizontal { background: #b6f6e8; width: 13px; margin: -4px 0; border-radius: 6px; }
+        QScrollBar:vertical { background: #151b26; width: 10px; margin: 0; }
+        QScrollBar::handle:vertical { background: #435369; border-radius: 5px; min-height: 25px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    )QSS");
+    const QString musselStyle = QStringLiteral(R"QSS(
+        QMainWindow, QWidget#linampWorkspace { background: #f4f2f8; color: #1c1e35; }
+        QMenuBar, QStatusBar, QToolBar { background: #ece9f4; color: #3d4a8f; border: none; padding: 5px; spacing: 5px; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #e8e3f2; color: #1c1e35; }
+        QMenu { background: #f4f1f9; color: #1c1e35; border: 1px solid #ddd7e8; padding: 5px; }
+        QToolButton, QPushButton { background: #ffffff; color: #1c1e35; border: 1px solid #ddd7e8; border-radius: 8px; padding: 7px 10px; }
+        QToolButton:hover, QPushButton:hover { background: #e8e3f2; border-color: #3d4a8f; }
+        QToolButton:checked, QPushButton:checked { background: #e8e3f2; color: #3d4a8f; border-color: #3d4a8f; }
+        QToolButton:disabled, QPushButton:disabled { color: #6a6782; }
+        QToolButton#linampPlay { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #2f3a78,stop:0.55 #3d4a8f,stop:1 #7b5aa6); color: #ffffff; border: none; border-radius: 22px; min-width: 44px; min-height: 44px; padding: 0px; }
+        QToolButton#linampPlay:hover { background: #7b5aa6; }
+        QWidget#linampNowPlaying { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #f3effa,stop:1 #e9eef8); border: 1px solid #ddd7e8; border-radius: 16px; }
+        QLabel#linampHeading { color: #3d4a8f; font-weight: 600; }
+        QLabel#linampTitle { color: #1c1e35; }
+        QWidget#linampTransport { background: #ffffff; border: 1px solid #ddd7e8; border-radius: 14px; }
+        QWidget#linampTransport QLabel { color: #3d4a8f; }
+        QTabWidget::pane { border: 1px solid #ddd7e8; border-radius: 8px; background: #ffffff; }
+        QTabBar::tab { background: #ece9f4; color: #6a6782; padding: 10px 18px; border-top-left-radius: 7px; border-top-right-radius: 7px; }
+        QTabBar::tab:selected { background: #e8e3f2; color: #3d4a8f; border-bottom: 2px solid #3d4a8f; }
+        QDockWidget { color: #3d4a8f; }
+        QDockWidget::title { background: #f4f1f9; padding: 9px; color: #3d4a8f; }
+        QTreeView, QListView, QTableView { background: #ffffff; alternate-background-color: #f4f1f9; color: #1c1e35; selection-background-color: #e8e3f2; selection-color: #1c1e35; border: 1px solid #ddd7e8; border-radius: 7px; }
+        QHeaderView::section { background: #ffffff; color: #6a6782; border: none; padding: 7px; }
+        QLineEdit { background: #f4f1f9; color: #1c1e35; padding: 7px; border: 1px solid #ddd7e8; border-radius: 7px; }
+        QLineEdit:focus { border-color: #3d4a8f; }
+        QSlider::groove:horizontal { height: 5px; background: #ddd7e8; border-radius: 2px; }
+        QSlider::sub-page:horizontal { background: #3d4a8f; border-radius: 2px; }
+        QSlider::handle:horizontal { background: #7b5aa6; width: 13px; margin: -4px 0; border-radius: 6px; }
+        QScrollBar:vertical { background: #ece9f4; width: 10px; margin: 0; }
+        QScrollBar::handle:vertical { background: #b9aecb; border-radius: 5px; min-height: 25px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    )QSS");
+    QSettings themeSettings;
+    const bool mussel = themeSettings.value(QStringLiteral("Simple/linamp_theme"), QStringLiteral("midnight")).toString() == QStringLiteral("mussel");
+    setStyleSheet(mussel ? musselStyle : midnightStyle);
+    auto *themeMenu = m_ui->menuTools->addMenu(tr("LinAmp appearance"));
+    for(const auto &name : {QStringLiteral("midnight"), QStringLiteral("mussel")})
+    {
+        auto *action = themeMenu->addAction(name == QStringLiteral("mussel") ? tr("Mussel (pearl)") : tr("Midnight"));
+        action->setCheckable(true);
+        action->setChecked(name == (mussel ? QStringLiteral("mussel") : QStringLiteral("midnight")));
+        connect(action, &QAction::triggered, this, [this, name, themeMenu, mussel] {
+            QSettings settings;
+            settings.setValue(QStringLiteral("Simple/linamp_theme"), name);
+            for(auto *item : themeMenu->actions())
+                item->setChecked(item == (name == QStringLiteral("mussel") ? themeMenu->actions().last() : themeMenu->actions().first()));
+            if((name == QStringLiteral("mussel")) != mussel)
+                QMessageBox::information(this, tr("Appearance"), tr("Restart LinAmp to apply the selected theme."));
+        });
+    }
 }
 
 QSUiMainWindow::~QSUiMainWindow()
@@ -441,7 +534,113 @@ void QSUiMainWindow::createWidgets()
     m_tabWidget = new QSUiTabWidget(this);
     m_listWidget = m_tabWidget->listWidget();
     m_listWidget->setMenu(m_pl_menu);
-    setCentralWidget(m_tabWidget);
+    auto *workspace = new QWidget(this);
+    workspace->setObjectName(QStringLiteral("linampWorkspace"));
+    auto *layout = new QVBoxLayout(workspace);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(10);
+    auto *header = new QWidget(workspace);
+    header->setObjectName(QStringLiteral("linampNowPlaying"));
+
+    auto *headerRow = new QHBoxLayout(header);
+    headerRow->setContentsMargins(12, 12, 16, 12);
+    headerRow->setSpacing(16);
+    auto *artwork = new QSUiCoverWidget(header);
+    artwork->setFixedSize(132, 132);
+    artwork->setAccessibleName(tr("Current album cover"));
+    headerRow->addWidget(artwork);
+    auto *headerLayout = new QVBoxLayout;
+    headerRow->addLayout(headerLayout, 1);
+    connect(m_core, &SoundCore::stateChanged, artwork, [this, artwork](Qmmp::State state) {
+        if (state == Qmmp::Playing)
+            artwork->setCover(MetaDataManager::instance()->getCover(m_core->path()));
+        else if (state == Qmmp::Stopped)
+            artwork->clearCover();
+    });
+    connect(m_core, &SoundCore::trackInfoChanged, artwork, [this, artwork] {
+        if (m_core->state() == Qmmp::Playing || m_core->state() == Qmmp::Paused)
+            artwork->setCover(MetaDataManager::instance()->getCover(m_core->path()));
+    });
+    auto *heading = new QLabel(tr("Now playing"), header);
+    heading->setObjectName(QStringLiteral("linampHeading"));
+    auto *trackTitle = new QLabel(tr("No track playing"), header);
+    trackTitle->setObjectName(QStringLiteral("linampTitle"));
+    trackTitle->setTextFormat(Qt::PlainText);
+    trackTitle->setWordWrap(true);
+    trackTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    QFont titleFont = trackTitle->font();
+    titleFont.setBold(true);
+    titleFont.setPointSizeF(titleFont.pointSizeF() > 0 ? titleFont.pointSizeF() * 1.4 : 16.0);
+    trackTitle->setFont(titleFont);
+    headerLayout->addWidget(heading);
+    headerLayout->addWidget(trackTitle);
+    layout->addWidget(header);
+    auto *navigation = new QWidget(workspace);
+    auto *navigationLayout = new QHBoxLayout(navigation);
+    navigationLayout->setContentsMargins(0, 0, 0, 0);
+    for (auto *dock : {m_ui->fileSystemDockWidget, m_ui->playlistsDockWidget, m_ui->coverDockWidget})
+    {
+        auto *button = new QToolButton(navigation);
+        button->setDefaultAction(dock->toggleViewAction());
+        button->setToolButtonStyle(Qt::ToolButtonTextOnly);
+        navigationLayout->addWidget(button);
+    }
+    navigationLayout->addStretch();
+    layout->addWidget(navigation);
+    layout->addWidget(m_tabWidget, 1);
+    auto *transport = new QWidget(workspace);
+    transport->setObjectName(QStringLiteral("linampTransport"));
+    auto *transportLayout = new QHBoxLayout(transport);
+    transportLayout->setContentsMargins(8, 6, 8, 6);
+    auto *elapsed = new QLabel(QStringLiteral("0:00"), transport);
+    auto *progress = new QSlider(Qt::Horizontal, transport);
+    progress->setRange(0, 0);
+    progress->setAccessibleName(tr("Playback position"));
+    auto *duration = new QLabel(QStringLiteral("0:00"), transport);
+    auto formatTime = [](qint64 ms) {
+        const qint64 seconds = qMax<qint64>(0, ms / 1000);
+        return QStringLiteral("%1:%2").arg(seconds / 60).arg(seconds % 60, 2, 10, QLatin1Char('0'));
+    };
+    for (int actionId : {QSUiActionManager::PREVIOUS, QSUiActionManager::PLAY_PAUSE,
+                         QSUiActionManager::NEXT, QSUiActionManager::STOP})
+    {
+        auto *button = new QToolButton(transport);
+        button->setDefaultAction(ACTION(actionId));
+        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
+        button->setIconSize(QSize(24, 24));
+        button->setMinimumSize(40, 40);
+        if(actionId == QSUiActionManager::PLAY_PAUSE)
+            button->setObjectName(QStringLiteral("linampPlay"));
+        transportLayout->addWidget(button);
+    }
+    transportLayout->addWidget(elapsed);
+    transportLayout->addWidget(progress, 1);
+    transportLayout->addWidget(duration);
+    connect(m_core, &SoundCore::elapsedChanged, transport, [this, progress, elapsed, duration, formatTime](qint64 ms) {
+        const qint64 total = m_core->duration();
+        if (!progress->isSliderDown()) {
+            progress->setRange(0, int(qBound<qint64>(qint64(0), total / 1000, qint64(2147483647))));
+            progress->setValue(int(qBound<qint64>(qint64(0), ms / 1000, qint64(progress->maximum()))));
+        }
+        elapsed->setText(formatTime(ms));
+        duration->setText(formatTime(total));
+    });
+    connect(progress, &QSlider::sliderReleased, this, [this, progress] {
+        if (progress->maximum() > 0)
+            m_core->seek(qint64(progress->value()) * 1000);
+    });
+    connect(m_core, &SoundCore::stateChanged, transport, [progress, elapsed, duration](Qmmp::State state) {
+        if (state == Qmmp::Stopped) {
+            progress->setRange(0, 0);
+            elapsed->setText(QStringLiteral("0:00"));
+            duration->setText(QStringLiteral("0:00"));
+        }
+    });
+    layout->addWidget(transport);
+    setCentralWidget(workspace);
+    connect(this, &QWidget::windowTitleChanged, trackTitle, [this, trackTitle](const QString &title) {
+        trackTitle->setText(title == tr("LinAmp") ? tr("No track playing") : title);
+    });
     //'new playlist' button
     m_addListButton = new QToolButton(m_tabWidget);
     m_addListButton->setText(u"+"_s);
@@ -626,6 +825,43 @@ void QSUiMainWindow::createActions()
     connect(m_core, &SoundCore::mutedChanged, ACTION(QSUiActionManager::VOL_MUTE), &QAction::setChecked);
 
     //help menu
+    auto *updateAction = m_ui->menuHelp->addAction(tr("Check for updates"));
+    auto *updateNetwork = new QNetworkAccessManager(this);
+    connect(updateAction, &QAction::triggered, this, [this, updateAction, updateNetwork] {
+        updateAction->setEnabled(false);
+        QNetworkRequest request(QUrl(QStringLiteral("https://api.github.com/repos/krovak1/LinAmp/releases/latest")));
+        request.setRawHeader("User-Agent", "LinAmp");
+        request.setTransferTimeout(15000);
+        auto *reply = updateNetwork->get(request);
+        connect(reply, &QNetworkReply::finished, this, [this, reply, updateAction] {
+            updateAction->setEnabled(true);
+            const auto error = reply->error();
+            const auto payload = reply->readAll();
+            reply->deleteLater();
+            if(error != QNetworkReply::NoError)
+            {
+                QMessageBox::warning(this, tr("Updates"), tr("Unable to check for updates."));
+                return;
+            }
+            QString tag = QJsonDocument::fromJson(payload).object().value(QStringLiteral("tag_name")).toString();
+            if(tag.startsWith(QLatin1Char('v'), Qt::CaseInsensitive))
+                tag.remove(0, 1);
+            const auto latest = QVersionNumber::fromString(tag);
+            const auto current = QVersionNumber::fromString(QStringLiteral(LINAMP_RELEASE_VERSION));
+            if(latest.isNull() || current.isNull())
+            {
+                QMessageBox::warning(this, tr("Updates"), tr("Unable to determine release version."));
+                return;
+            }
+            if(QVersionNumber::compare(latest.normalized(), current.normalized()) > 0)
+            {
+                if(QMessageBox::question(this, tr("Updates"), tr("LinAmp %1 is available. Open the download page?").arg(latest.toString())) == QMessageBox::Yes)
+                    QDesktopServices::openUrl(QUrl(QStringLiteral("https://github.com/krovak1/LinAmp/releases/latest")));
+            }
+            else
+                QMessageBox::information(this, tr("Updates"), tr("No newer stable release is available."));
+        });
+    });
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT_UI, this, &QSUiMainWindow::aboutUi));
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT, this, &QSUiMainWindow::about));
     m_ui->menuHelp->addAction(SET_ACTION(QSUiActionManager::ABOUT_QT, qApp, &QApplication::aboutQt));
@@ -946,7 +1182,7 @@ void QSUiMainWindow::onCurrentPlayListChanged(PlayListModel *current, PlayListMo
     m_statusBar->updatePlayListStatus();
     connect(current, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
     if(previous)
-        disconnect(current, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
+        disconnect(previous, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
 }
 
 void QSUiMainWindow::generateCopySelectedMenu()

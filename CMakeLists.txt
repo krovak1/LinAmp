@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18.0 FATAL_ERROR)
-project(LinAmp VERSION 1.0.0)
+project(LinAmp VERSION 1.5.0)
 add_compile_definitions(LINAMP_VERSION_STRING="${LinAmp_VERSION}")
 
 #freebsd support
@@ -27,7 +27,7 @@ if(POLICY CMP0175)
 endif()
 
 #Qt6 modules
-set(CMAKE_PREFIX_PATH ${CMAKE_PREFIX_PATH} /home/user/qt6)
+# Qt is discovered from the system or a user-supplied CMAKE_PREFIX_PATH.
 
 #installation paths
 include(GNUInstallDirs)

@@ -308,6 +308,35 @@ void LibraryModel::refresh()
     endResetModel();
 }
 
+void LibraryModel::createSmartPlaylist(int preset, QWidget *parent)
+{
+    const QStringList names = {tr("Random mix"), tr("Recently modified"), tr("Short tracks")};
+    const QStringList queries = {
+        QStringLiteral("SELECT * FROM track_library ORDER BY RANDOM() LIMIT 50"),
+        QStringLiteral("SELECT * FROM track_library ORDER BY Timestamp DESC, ID DESC LIMIT 50"),
+        QStringLiteral("SELECT * FROM track_library WHERE Duration > 0 AND Duration <= 180000 ORDER BY RANDOM() LIMIT 50")
+    };
+    if(preset < 0 || preset >= queries.size())
+        return;
+    QSqlDatabase db = QSqlDatabase::database(CONNECTION_NAME);
+    QSqlQuery query(db);
+    if(!db.isOpen() || !query.exec(queries.at(preset)))
+    {
+        QMessageBox::warning(parent, tr("Smart playlist"), tr("Unable to read music library."));
+        return;
+    }
+    QList<PlayListTrack *> tracks;
+    while(query.next())
+        tracks << createTrack(query);
+    if(tracks.isEmpty())
+    {
+        QMessageBox::information(parent, tr("Smart playlist"), tr("No matching tracks."));
+        return;
+    }
+    auto *model = PlayListManager::instance()->createPlayList(names.at(preset));
+    model->addTracks(tracks);
+}
+
 void LibraryModel::add(const QModelIndexList &indexes)
 {
     PlayListManager::instance()->addTracks(getTracks(indexes));
