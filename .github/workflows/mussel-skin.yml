@@ -1,0 +1,26 @@
+name: Mussel Modern skin
+on:
+  push:
+    branches: [developer-2.0]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  skin:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/build-mussel-modern.py
+      - run: |
+          python3 - <<'PY'
+          import zipfile, xml.etree.ElementTree as ET
+          with zipfile.ZipFile("Mussel-Modern.wal") as z:
+              assert z.testzip() is None
+              root = ET.fromstring(z.read("skin.xml"))
+              for bitmap in root.iter("bitmap"):
+                  assert z.read(bitmap.attrib["file"]).startswith(bytes.fromhex("89504e470d0a1a0a"))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Mussel-Modern
+          path: Mussel-Modern.wal
