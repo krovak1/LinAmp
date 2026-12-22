@@ -100,18 +100,14 @@ SET(libqmmp_DEVEL_HDRS
 )
 
 add_library(libqmmp SHARED ${libqmmp_SRCS})
-target_link_libraries(libqmmp PRIVATE Qt6::Widgets)
+find_package(Iconv REQUIRED)
+target_link_libraries(libqmmp PRIVATE Qt6::Widgets Iconv::Iconv)
 set_target_properties(libqmmp PROPERTIES VERSION ${QMMP_VERSION} SOVERSION ${QMMP_SOVERSION} OUTPUT_NAME linamp${APP_NAME_SUFFIX})
 target_compile_definitions(libqmmp PRIVATE ${libqmmp_DEFINES})
 install(TARGETS libqmmp LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
                         RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
                         ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR})
 
-#freebsd support
-if(${CMAKE_SYSTEM_NAME} MATCHES "FreeBSD")
-    target_link_directories(libqmmp PRIVATE /usr/local/lib)
-    target_link_libraries(libqmmp PRIVATE iconv)
-endif()
 
 if(APP_NAME_SUFFIX)
     install(FILES ${libqmmp_DEVEL_HDRS} DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/qmmp${APP_NAME_SUFFIX}/qmmp)
