@@ -43,6 +43,10 @@
 #include <qmmp/soundcore.h>
 #ifdef LINAMP_ENABLE_WASABI
 #include <qtWasabi/Host.h>
+#include <qmmp/visual.h>
+#include <QTimer>
+#include <array>
+#include <cmath>
 #include <qmmpui/playlistmanager.h>
 #include <qmmpui/playlistmodel.h>
 #include <qmmpui/playlisttrack.h>
@@ -54,9 +58,37 @@
 #include <qmmp/trackinfo.h>
 #include <qmmpui/mediaplayer.h>
 namespace {
+class LinAmpWasabiVisual final : public Visual {
+public:
+    explicit LinAmpWasabiVisual(QWidget *parent) : Visual(parent) {
+        hide();
+        Visual::add(this);
+        auto *timer = new QTimer(this);
+        connect(timer, &QTimer::timeout, this, [this] {
+            float fft[QMMP_VISUAL_FFT_SIZE] = {};
+            if(SoundCore::instance()->state() != Qmmp::Playing) {
+                spectrum.fill(0); peaks.fill(0); return;
+            }
+            if(!takeFFTData(fft)) return;
+            for(int i=0; i<19; ++i) {
+                const int lo = qBound(0, int(std::pow(256.0, i/19.0))-1, 255);
+                const int hi = qBound(lo+1, int(std::pow(256.0, (i+1)/19.0)), 256);
+                float v = 0;
+                for(int j=lo; j<hi; ++j) v = qMax(v, std::abs(fft[j]));
+                spectrum[i] = qBound(0.0f, v, 1.0f);
+                peaks[i] = qMax(spectrum[i], peaks[i]-0.025f);
+            }
+        });
+        timer->start(33);
+    }
+    ~LinAmpWasabiVisual() override { Visual::remove(this); }
+    std::array<float,19> spectrum{}, peaks{};
+};
 class LinAmpWasabiHost final : public QObject, public qtWasabi::Host {
 public:
-    explicit LinAmpWasabiHost(QDialog *window) : QObject(window), window(window) {}
+    explicit LinAmpWasabiHost(QDialog *window) : QObject(window), window(window), visual(new LinAmpWasabiVisual(window)) {}
+    const float *spectrumData() const override { return visual->spectrum.data(); }
+    const float *peakData() const override { return visual->peaks.data(); }
     qint64 positionMs() const override { return SoundCore::instance()->elapsed(); }
     qint64 durationMs() const override { return SoundCore::instance()->duration(); }
     int volume() const override { return SoundCore::instance()->volume(); }
@@ -136,6 +168,7 @@ public:
     bool minimize() override { window->showMinimized(); return true; }
 private:
     QDialog *window;
+    LinAmpWasabiVisual *visual;
 };
 }
 #endif
