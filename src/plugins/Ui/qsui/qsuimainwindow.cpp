@@ -187,8 +187,7 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
     createActions();
     readSettings();
     restoreWindowTitle();
-    // Midnight: a consistent, application-local visual identity.
-    setStyleSheet(QStringLiteral(R"QSS(
+    const QString midnightStyle = QStringLiteral(R"QSS(
         QMainWindow, QWidget#linampWorkspace { background: #10141d; color: #e8edf5; }
         QMenuBar, QStatusBar, QToolBar { background: #151b26; color: #cbd5e1; border: none; padding: 5px; spacing: 5px; }
         QMenuBar::item:selected, QMenu::item:selected { background: #263b46; color: #f0fffc; }
@@ -219,7 +218,57 @@ QSUiMainWindow::QSUiMainWindow(QWidget *parent) : QMainWindow(parent), m_ui(new 
         QScrollBar:vertical { background: #151b26; width: 10px; margin: 0; }
         QScrollBar::handle:vertical { background: #435369; border-radius: 5px; min-height: 25px; }
         QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
-    )QSS"));
+    )QSS");
+    const QString musselStyle = QStringLiteral(R"QSS(
+        QMainWindow, QWidget#linampWorkspace { background: #f4f2f8; color: #1c1e35; }
+        QMenuBar, QStatusBar, QToolBar { background: #ece9f4; color: #3d4a8f; border: none; padding: 5px; spacing: 5px; }
+        QMenuBar::item:selected, QMenu::item:selected { background: #e8e3f2; color: #1c1e35; }
+        QMenu { background: #f4f1f9; color: #1c1e35; border: 1px solid #ddd7e8; padding: 5px; }
+        QToolButton, QPushButton { background: #ffffff; color: #1c1e35; border: 1px solid #ddd7e8; border-radius: 8px; padding: 7px 10px; }
+        QToolButton:hover, QPushButton:hover { background: #e8e3f2; border-color: #3d4a8f; }
+        QToolButton:checked, QPushButton:checked { background: #e8e3f2; color: #3d4a8f; border-color: #3d4a8f; }
+        QToolButton:disabled, QPushButton:disabled { color: #6a6782; }
+        QToolButton#linampPlay { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #2f3a78,stop:0.55 #3d4a8f,stop:1 #7b5aa6); color: #ffffff; border: none; border-radius: 22px; min-width: 44px; min-height: 44px; padding: 0px; }
+        QToolButton#linampPlay:hover { background: #7b5aa6; }
+        QWidget#linampNowPlaying { background: qlineargradient(x1:0,y1:0,x2:1,y2:1,stop:0 #f3effa,stop:1 #e9eef8); border: 1px solid #ddd7e8; border-radius: 16px; }
+        QLabel#linampHeading { color: #3d4a8f; font-weight: 600; }
+        QLabel#linampTitle { color: #1c1e35; }
+        QWidget#linampTransport { background: #ffffff; border: 1px solid #ddd7e8; border-radius: 14px; }
+        QWidget#linampTransport QLabel { color: #3d4a8f; }
+        QTabWidget::pane { border: 1px solid #ddd7e8; border-radius: 8px; background: #ffffff; }
+        QTabBar::tab { background: #ece9f4; color: #6a6782; padding: 10px 18px; border-top-left-radius: 7px; border-top-right-radius: 7px; }
+        QTabBar::tab:selected { background: #e8e3f2; color: #3d4a8f; border-bottom: 2px solid #3d4a8f; }
+        QDockWidget { color: #3d4a8f; }
+        QDockWidget::title { background: #f4f1f9; padding: 9px; color: #3d4a8f; }
+        QTreeView, QListView, QTableView { background: #ffffff; alternate-background-color: #f4f1f9; color: #1c1e35; selection-background-color: #e8e3f2; selection-color: #1c1e35; border: 1px solid #ddd7e8; border-radius: 7px; }
+        QHeaderView::section { background: #ffffff; color: #6a6782; border: none; padding: 7px; }
+        QLineEdit { background: #f4f1f9; color: #1c1e35; padding: 7px; border: 1px solid #ddd7e8; border-radius: 7px; }
+        QLineEdit:focus { border-color: #3d4a8f; }
+        QSlider::groove:horizontal { height: 5px; background: #ddd7e8; border-radius: 2px; }
+        QSlider::sub-page:horizontal { background: #3d4a8f; border-radius: 2px; }
+        QSlider::handle:horizontal { background: #7b5aa6; width: 13px; margin: -4px 0; border-radius: 6px; }
+        QScrollBar:vertical { background: #ece9f4; width: 10px; margin: 0; }
+        QScrollBar::handle:vertical { background: #b9aecb; border-radius: 5px; min-height: 25px; }
+        QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }
+    )QSS");
+    QSettings themeSettings;
+    const bool mussel = themeSettings.value(QStringLiteral("Simple/linamp_theme"), QStringLiteral("midnight")).toString() == QStringLiteral("mussel");
+    setStyleSheet(mussel ? musselStyle : midnightStyle);
+    auto *themeMenu = m_ui->menuTools->addMenu(tr("LinAmp appearance"));
+    for(const auto &name : {QStringLiteral("midnight"), QStringLiteral("mussel")})
+    {
+        auto *action = themeMenu->addAction(name == QStringLiteral("mussel") ? tr("Mussel (pearl)") : tr("Midnight"));
+        action->setCheckable(true);
+        action->setChecked(name == (mussel ? QStringLiteral("mussel") : QStringLiteral("midnight")));
+        connect(action, &QAction::triggered, this, [this, name, themeMenu, mussel] {
+            QSettings settings;
+            settings.setValue(QStringLiteral("Simple/linamp_theme"), name);
+            for(auto *item : themeMenu->actions())
+                item->setChecked(item == (name == QStringLiteral("mussel") ? themeMenu->actions().last() : themeMenu->actions().first()));
+            if((name == QStringLiteral("mussel")) != mussel)
+                QMessageBox::information(this, tr("Appearance"), tr("Restart LinAmp to apply the selected theme."));
+        });
+    }
 }
 
 QSUiMainWindow::~QSUiMainWindow()
