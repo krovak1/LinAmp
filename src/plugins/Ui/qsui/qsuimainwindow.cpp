@@ -19,6 +19,8 @@
  ***************************************************************************/
 #include <QPushButton>
 #include <QHBoxLayout>
+#include <QVBoxLayout>
+#include <QSizePolicy>
 #include <QLabel>
 #include <QTreeView>
 #include <QMessageBox>
@@ -452,7 +454,32 @@ void QSUiMainWindow::createWidgets()
     m_tabWidget = new QSUiTabWidget(this);
     m_listWidget = m_tabWidget->listWidget();
     m_listWidget->setMenu(m_pl_menu);
-    setCentralWidget(m_tabWidget);
+    auto *workspace = new QWidget(this);
+    auto *layout = new QVBoxLayout(workspace);
+    layout->setContentsMargins(10, 10, 10, 10);
+    layout->setSpacing(10);
+    auto *header = new QWidget(workspace);
+    header->setObjectName(QStringLiteral("linampNowPlaying"));
+    header->setStyleSheet(QStringLiteral("#linampNowPlaying { background: palette(alternate-base); border-radius: 10px; }"));
+    auto *headerLayout = new QVBoxLayout(header);
+    headerLayout->setContentsMargins(16, 12, 16, 12);
+    auto *heading = new QLabel(tr("Now playing"), header);
+    auto *trackTitle = new QLabel(tr("No track playing"), header);
+    trackTitle->setTextFormat(Qt::PlainText);
+    trackTitle->setWordWrap(true);
+    trackTitle->setSizePolicy(QSizePolicy::Ignored, QSizePolicy::Preferred);
+    QFont titleFont = trackTitle->font();
+    titleFont.setBold(true);
+    titleFont.setPointSizeF(titleFont.pointSizeF() > 0 ? titleFont.pointSizeF() * 1.4 : 16.0);
+    trackTitle->setFont(titleFont);
+    headerLayout->addWidget(heading);
+    headerLayout->addWidget(trackTitle);
+    layout->addWidget(header);
+    layout->addWidget(m_tabWidget, 1);
+    setCentralWidget(workspace);
+    connect(this, &QWidget::windowTitleChanged, trackTitle, [this, trackTitle](const QString &title) {
+        trackTitle->setText(title == tr("LinAmp") ? tr("No track playing") : title);
+    });
     //'new playlist' button
     m_addListButton = new QToolButton(m_tabWidget);
     m_addListButton->setText(u"+"_s);
@@ -957,7 +984,7 @@ void QSUiMainWindow::onCurrentPlayListChanged(PlayListModel *current, PlayListMo
     m_statusBar->updatePlayListStatus();
     connect(current, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
     if(previous)
-        disconnect(current, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
+        disconnect(previous, &PlayListModel::listChanged, this, &QSUiMainWindow::onListChanged);
 }
 
 void QSUiMainWindow::generateCopySelectedMenu()
