@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.18.0 FATAL_ERROR)
-project(LinAmp VERSION 1.5.0)
+project(LinAmp VERSION 2.0.0)
 add_compile_definitions(LINAMP_VERSION_STRING="${LinAmp_VERSION}")
 
 #freebsd support

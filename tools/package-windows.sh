@@ -7,6 +7,7 @@ version=$(cat VERSION)
 [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
 bin=stage-windows/bin
 for file in linamp.exe linamp-cli.exe platforms/qwindows.dll; do test -s "$bin/$file"; done
+test -s stage-windows/share/qmmp*/skins/Musle/main.bmp
 for plugin in library scrobbler; do test -s stage-windows/lib/linamp-*/General/"$plugin.dll"; done
 # The library is loaded dynamically, so windeployqt can miss SQL drivers.
 mkdir -p "$bin/sqldrivers"

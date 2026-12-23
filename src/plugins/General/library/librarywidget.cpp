@@ -19,6 +19,8 @@
  ***************************************************************************/
 
 #include <QSettings>
+#include <QShortcut>
+#include <QLocale>
 #include <QMenu>
 #include <QContextMenuEvent>
 #include <QIcon>
@@ -43,45 +45,52 @@ LibraryWidget::LibraryWidget(bool dialog, QWidget *parent) :
     m_ui->treeView->setUniformRowHeights(true);
     m_ui->verticalLayout->setContentsMargins(12, 12, 12, 12);
     m_ui->verticalLayout->setSpacing(10);
-    auto *heading = new QLabel(tr("Music library"), this);
-    QFont headingFont = heading->font();
-    headingFont.setBold(true);
-    headingFont.setPointSizeF(headingFont.pointSizeF() > 0 ? headingFont.pointSizeF() * 1.5 : 18.0);
-    heading->setFont(headingFont);
+    const bool cs = QLocale().language() == QLocale::Czech;
+    auto *heading = new QLabel(cs ? QStringLiteral("Knihovna médií") : tr("Music library"), this);
+    QFont title = heading->font();
+    title.setBold(true);
+    title.setPointSizeF(title.pointSizeF() > 0 ? 1.35 * title.pointSizeF() : 16);
+    heading->setFont(title);
     m_ui->verticalLayout->insertWidget(0, heading);
-    m_ui->filterLineEdit->setPlaceholderText(tr("Search music library"));
+    auto *tree = m_ui->treeView;
+    tree->setIndentation(18);
+    tree->setTextElideMode(Qt::ElideRight);
+    tree->setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
+    auto *search = m_ui->filterLineEdit;
+    search->setPlaceholderText(cs ? QStringLiteral("Hledat v knihovně…") : tr("Search music library"));
+    search->addAction(QIcon::fromTheme(QStringLiteral("edit-find")), QLineEdit::LeadingPosition);
     auto *toolbar = new QHBoxLayout;
-    auto *addButton = new QPushButton(tr("Add to playlist"), this);
-    auto *replaceButton = new QPushButton(tr("Replace playlist"), this);
-    auto *detailsButton = new QPushButton(tr("Track details"), this);
-    toolbar->addWidget(addButton);
-    toolbar->addWidget(replaceButton);
-    toolbar->addWidget(detailsButton);
-    auto *smartButton = new QToolButton(this);
-    smartButton->setText(tr("Smart playlists"));
-    smartButton->setPopupMode(QToolButton::InstantPopup);
-    auto *smartMenu = new QMenu(smartButton);
-    const QStringList presets = {tr("Random mix"), tr("Recently modified"), tr("Short tracks")};
-    for(int i = 0; i < presets.size(); ++i)
-        smartMenu->addAction(presets.at(i), this, [this, i] { m_model->createSmartPlaylist(i, this); });
-    smartButton->setMenu(smartMenu);
-    toolbar->addWidget(smartButton);
+    auto *add = new QPushButton(cs ? QStringLiteral("+ Přidat") : tr("+ Add"), this);
+    add->setObjectName(QStringLiteral("libraryAdd"));
+    add->setToolTip(tr("Add to playlist"));
+    connect(add, &QPushButton::clicked, this, &LibraryWidget::addSelected);
+    toolbar->addWidget(add);
+    auto *mix = new QPushButton(cs ? QStringLiteral("Výběry") : tr("Mixes"), this);
+    auto *presets = new QMenu(mix);
+    const QStringList names = cs ? QStringList{QStringLiteral("Náhodný mix"), QStringLiteral("Nedávno změněné"), QStringLiteral("Krátké skladby")}
+                                 : QStringList{tr("Random mix"), tr("Recently modified"), tr("Short tracks")};
+    for(int i = 0; i < names.size(); ++i)
+        presets->addAction(names.at(i), this, [this, i] { m_model->createSmartPlaylist(i, this); });
+    mix->setMenu(presets);
+    toolbar->addWidget(mix);
+    auto *more = new QToolButton(this);
+    more->setText(QStringLiteral("•••"));
+    more->setToolTip(cs ? QStringLiteral("Další možnosti") : tr("More actions"));
+    more->setAccessibleName(more->toolTip());
+    more->setPopupMode(QToolButton::InstantPopup);
+    toolbar->addWidget(more);
     m_ui->verticalLayout->insertLayout(2, toolbar);
-    connect(addButton, &QPushButton::clicked, this, &LibraryWidget::addSelected);
-    connect(replaceButton, &QPushButton::clicked, this, &LibraryWidget::replaceSelected);
-    connect(detailsButton, &QPushButton::clicked, this, &LibraryWidget::showTrackInformation);
     setStyleSheet(QStringLiteral(
-        "QLineEdit,QTreeView { background: palette(base); border: 1px solid palette(mid); border-radius: 7px; }"
-        "QLineEdit { padding: 8px; }"
-        "QTreeView::item { min-height: 28px; }"
-        "QPushButton { padding: 7px 10px; border: 1px solid palette(mid); border-radius: 6px; background: palette(button); }"
-        "QPushButton:hover { border-color: palette(highlight); }"));
-    auto *expandButton = new QPushButton(tr("Expand all"), this);
-    auto *collapseButton = new QPushButton(tr("Collapse all"), this);
-    toolbar->addWidget(expandButton);
-    toolbar->addWidget(collapseButton);
-    connect(expandButton, &QPushButton::clicked, m_ui->treeView, &QTreeView::expandAll);
-    connect(collapseButton, &QPushButton::clicked, m_ui->treeView, &QTreeView::collapseAll);
+        "QLineEdit,QTreeView { background: palette(base); color: palette(text); border: 1px solid palette(mid); border-radius: 9px;"
+        " selection-background-color: palette(highlight); selection-color: palette(highlighted-text); }"
+        "QLineEdit { padding: 8px; } QLineEdit:focus { border-color: palette(link); }"
+        "QTreeView { alternate-background-color: palette(alternate-base); padding: 3px; }"
+        "QTreeView::item { min-height: 32px; padding: 2px; }"
+        "QTreeView::item:hover:!selected { background: palette(button); color: palette(button-text); }"
+        "QTreeView::item:selected { background: palette(highlight); color: palette(highlighted-text); }"
+        "QPushButton,QToolButton { padding: 7px; color: palette(button-text); border: 1px solid palette(mid); border-radius: 7px; background: palette(button); }"
+        "QPushButton#libraryAdd { background: palette(highlight); color: palette(highlighted-text); font-weight: bold; }"
+        "QPushButton:hover,QToolButton:hover,QPushButton:focus { border-color: palette(link); }"));
 
     if(dialog)
     {
@@ -102,6 +111,18 @@ LibraryWidget::LibraryWidget(bool dialog, QWidget *parent) :
     m_filterAction = m_menu->addAction(tr("Quick Search"), m_ui->filterLineEdit, &QLineEdit::setVisible);
     m_menu->addAction(tr("&Library Information"), this, &LibraryWidget::showLibraryInformation);
     m_filterAction->setCheckable(true);
+    m_menu->addSeparator();
+    m_menu->addAction(cs ? QStringLiteral("Rozbalit vše") : tr("Expand all"), tree, &QTreeView::expandAll);
+    m_menu->addAction(cs ? QStringLiteral("Sbalit vše") : tr("Collapse all"), tree, &QTreeView::collapseAll);
+    more->setMenu(m_menu);
+    auto *find = new QShortcut(QKeySequence(QKeySequence::Find), this);
+    find->setContext(Qt::WidgetWithChildrenShortcut);
+    connect(find, &QShortcut::activated, this, [this, search] {
+        m_filterAction->setChecked(true);
+        search->show();
+        search->setFocus();
+        search->selectAll();
+    });
 
     QSettings settings;
     m_filterAction->setChecked(settings.value(u"Library/quick_search_visible"_s, true).toBool());

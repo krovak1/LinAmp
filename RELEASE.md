@@ -1,8 +1,8 @@
-LinAmp 1.5.0
+## LinAmp 2.0
 
-- Nové motivy Midnight a Mušle inspirované Strážcem; přepnutí v nabídce Nástroje vyžaduje restart.
-- Modernizované ovládání, playlisty, obaly alb a spektrální analyzátor.
-- Chytré playlisty, úpravy hudební knihovny, česká a chorvatská rádia a ruční kontrola aktualizací.
-- Zachované klasické skiny a podpora Last.fm.
+- **Midnight** má jednotnou tmavou paletu i ve vyskakovacích nabídkách, dialozích a knihovně. Světlá Mušle má vlastní paletu. Po přepnutí motivu aplikaci restartujte.
+- **Knihovna médií** rozlišuje interprety a alba, má kompaktní panel, rychlé hledání Ctrl+F v knihovně a další akce pod •••.
+- **Dolphin** nabízí pro místní zvukové soubory a složky přehrání nebo přidání do playlistu.
+- Nová ikona aplikace a klasický skin **Musle** v rozhraní Skinned. [Samostatný soubor pro Winamp 2](https://github.com/krovak1/LinAmp/raw/v2.0.0/src/plugins/Ui/skinned/Musle.wsz). Vychází z Glare od sixsixfive, CC BY-SA 4.0.
 
-Instalátory: Fedora 45 RPM, Ubuntu 24.04 DEB, Windows x64 EXE. Balíčky nejsou digitálně podepsané; SHA256SUMS obsahuje kontrolní součty. Praktické testy přehrávání a vzhledu na všech platformách nebyly nezávisle ověřeny.
+Instalátory nejsou digitálně podepsané. Kontrolní součty najdete v SHA256SUMS.

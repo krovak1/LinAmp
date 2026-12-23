@@ -67,3 +67,9 @@ if(X11_FOUND)
     install(FILES scripts/kwin.sh scripts/kwin6.sh DESTINATION ${CMAKE_INSTALL_DATADIR}/qmmp${APP_NAME_SUFFIX}/scripts)
 endif()
 install(TARGETS skinned DESTINATION ${PLUGIN_DIR}/Ui)
+
+# Ship an unpacked copy so selecting the bundled skin never requires 7za/unzip.
+set(pearl_dir "${CMAKE_CURRENT_BINARY_DIR}/Musle")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Musle.wsz")
+file(ARCHIVE_EXTRACT INPUT "${CMAKE_CURRENT_SOURCE_DIR}/Musle.wsz" DESTINATION "${pearl_dir}")
+install(DIRECTORY "${pearl_dir}" DESTINATION ${CMAKE_INSTALL_DATADIR}/qmmp${APP_NAME_SUFFIX}/skins)

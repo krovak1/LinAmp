@@ -24,5 +24,7 @@ else
   bsdtar -xf "$pkg" -C check-root
   root="$PWD/check-root/usr"
 fi
+test -s "$root/share/kio/servicemenus/linamp-actions.desktop"
+test -s "$root"/share/qmmp*/skins/Musle/main.bmp
 for plugin in library scrobbler; do test -s "$root/$lib"/linamp-*/General/lib"$plugin".so; done
 LD_LIBRARY_PATH="$root/$lib" QT_QPA_PLATFORM=offscreen "$root/bin/linamp" --version | grep -F "$version"

@@ -1,0 +1,19 @@
+[Desktop Entry]
+Type=Service
+MimeType=audio/*;inode/directory;application/ogg;application/xspf+xml;application/vnd.apple.mpegurl;
+X-KDE-Submenu=LinAmp
+X-KDE-Protocols=file
+Icon=linamp
+Actions=Play;Enqueue;
+
+[Desktop Action Play]
+Name=Play in LinAmp
+Name[cs]=Přehrát v LinAmpu
+Icon=media-playback-start
+Exec=linamp %F
+
+[Desktop Action Enqueue]
+Name=Add to LinAmp playlist
+Name[cs]=Přidat do playlistu LinAmpu
+Icon=list-add
+Exec=linamp -e %F

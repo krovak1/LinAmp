@@ -25,6 +25,7 @@ endif(WIN32)
 
 install(TARGETS qmmp DESTINATION ${CMAKE_INSTALL_BINDIR})
 if(UNIX)
+    install(FILES linamp-actions.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/kio/servicemenus)
     install(FILES qmmp-opencda${APP_NAME_SUFFIX}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/solid/actions RENAME linamp-opencda${APP_NAME_SUFFIX}.desktop)
     install(FILES qmmp${APP_NAME_SUFFIX}.desktop DESTINATION ${CMAKE_INSTALL_DATADIR}/applications RENAME linamp${APP_NAME_SUFFIX}.desktop)
     install(FILES images/16x16/qmmp${APP_NAME_SUFFIX}.png DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/16x16/apps RENAME linamp${APP_NAME_SUFFIX}.png)

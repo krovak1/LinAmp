@@ -2,10 +2,10 @@
 
 [Stáhnout poslední vydání](https://github.com/krovak1/LinAmp/releases/latest)
 
-LinAmp 1.5.0
+LinAmp 2.0.0
 
-- Nové motivy Midnight a Mušle inspirované Strážcem; přepnutí v nabídce Nástroje vyžaduje restart.
-- Modernizované ovládání, playlisty, obaly alb a spektrální analyzátor.
+- Midnight a světlá Mušle se samostatnou paletou pro ovládací prvky a dialogy. Přepnutí v nabídce Nástroje vyžaduje restart.
+- Knihovna médií s hledáním Ctrl+F, integrace s Dolphinem a [klasický skin Mušle](src/plugins/Ui/skinned/Musle.wsz) pro rozhraní Skinned.
 - Chytré playlisty, úpravy hudební knihovny, česká a chorvatská rádia a ruční kontrola aktualizací.
 - Zachované klasické skiny a podpora Last.fm.
 

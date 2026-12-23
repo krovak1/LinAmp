@@ -18,6 +18,8 @@
  *   51 Franklin Street, Fifth Floor, Boston, MA  02110-1301, USA.         *
  ***************************************************************************/
 
+#include <QFont>
+#include <QApplication>
 #include <QSqlDatabase>
 #include <QSqlQuery>
 #include <QSqlError>
@@ -198,10 +200,20 @@ void LibraryModel::fetchMore(const QModelIndex &parent)
 
 QVariant LibraryModel::data(const QModelIndex &index, int role) const
 {
-    if(!index.isValid() || role != Qt::DisplayRole)
+    if(!index.isValid())
         return QVariant();
 
     LibraryTreeItem *item = static_cast<LibraryTreeItem *>(index.internalPointer());
+    if(role == Qt::FontRole && item->type != Qmmp::TITLE)
+    {
+        QFont font = QApplication::font();
+        font.setWeight(item->type == Qmmp::ARTIST ? QFont::Bold : QFont::Medium);
+        return font;
+    }
+    if(role == Qt::ToolTipRole)
+        return item->name;
+    if(role != Qt::DisplayRole)
+        return {};
     if(item->type == Qmmp::ALBUM && m_showYear && item->year > 0)
         return tr("%1 - %2").arg(item->year).arg(item->name);
 

@@ -1,4 +1,5 @@
 Unicode true
+Icon "..\src\app\images\ico\qmmp.ico"
 Name "LinAmp"
 OutFile "..\dist\LinAmp-${VERSION}-x64-Setup.exe"
 RequestExecutionLevel user
